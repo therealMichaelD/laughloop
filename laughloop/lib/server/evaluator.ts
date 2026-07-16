@@ -1,4 +1,5 @@
 import type { AudienceProfile, JokeCandidate } from "@/lib/schemas";
+import { PIPELINE_SETTINGS } from "@/lib/pipeline-config";
 import {
   CandidateEvaluationSchema,
   RawEvaluatorOutputSchema,
@@ -28,8 +29,8 @@ export async function evaluateCandidates(
       generateJsonText({
         systemInstruction: EVALUATOR_SYSTEM_INSTRUCTION,
         prompt,
-        temperature: 0.2,
-        maxOutputTokens: 5_400,
+        temperature: PIPELINE_SETTINGS.evaluator.temperature,
+        maxOutputTokens: PIPELINE_SETTINGS.evaluator.maxOutputTokens,
       }),
     prompt: buildEvaluatorPrompt(premise, audience, blinded),
     schema: RawEvaluatorOutputSchema,

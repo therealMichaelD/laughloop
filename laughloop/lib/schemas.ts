@@ -36,6 +36,27 @@ export const AudienceProfileSchema = z.object({
   notes: z.string().trim().min(1).max(500).optional(),
 });
 
+export const AudiencePresetIdSchema = z.enum([
+  "nyc-tech-meetup",
+  "family-dinner",
+  "college-open-mic",
+  "corporate-all-hands",
+]);
+
+export const AudienceSelectionSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("preset"),
+    presetId: AudiencePresetIdSchema,
+  }),
+  z.object({
+    kind: z.literal("custom"),
+    profile: AudienceProfileSchema,
+  }),
+]);
+
+export const RequestModeSchema = z.enum(["live", "demo"]);
+export const ResponseSourceSchema = z.enum(["live", "golden_demo"]);
+
 export const WriterCandidateSchema = z.object({
   mechanism: MechanismSchema,
   setup: conciseText("Setup", 320),
@@ -202,26 +223,38 @@ export const CandidateEvaluationSchema = z.object({
   panelVotes: z.array(PanelVoteSchema).length(3),
 });
 
+const PremiseSchema = z
+  .string()
+  .trim()
+  .min(3, "Enter a premise with at least 3 characters.")
+  .max(800, "Keep the premise to 800 characters or fewer.");
+
+const defaultAudienceSelection = {
+  kind: "preset" as const,
+  presetId: "nyc-tech-meetup" as const,
+};
+
 export const GenerateRequestSchema = z.object({
   premise: z
     .string()
-    .trim()
-    .min(3, "Enter a premise with at least 3 characters.")
-    .max(800, "Keep the premise to 800 characters or fewer."),
-  audienceProfileId: z.literal("nyc-tech-meetup"),
+    .pipe(PremiseSchema),
+  audience: AudienceSelectionSchema.default(defaultAudienceSelection),
+  mode: RequestModeSchema.default("live"),
 });
 
 export const GenerateResponseSchema = z.object({
   requestId: z.string().uuid(),
   model: z.string().trim().min(1),
   durationMs: z.number().int().nonnegative(),
+  source: ResponseSourceSchema,
   candidates: z.array(JokeCandidateSchema).length(3),
 });
 
 export const EvaluateRequestSchema = z
   .object({
-    premise: GenerateRequestSchema.shape.premise,
-    audienceProfileId: z.literal("nyc-tech-meetup"),
+    premise: PremiseSchema,
+    audience: AudienceSelectionSchema.default(defaultAudienceSelection),
+    mode: RequestModeSchema.default("live"),
     candidates: z.array(JokeCandidateSchema).length(3),
   })
   .superRefine(({ candidates }, context) => {
@@ -248,6 +281,7 @@ export const EvaluateResponseSchema = z
     requestId: z.string().uuid(),
     model: z.string().trim().min(1),
     durationMs: z.number().int().nonnegative(),
+    source: ResponseSourceSchema,
     evaluations: z.array(CandidateEvaluationSchema).length(3),
   })
   .superRefine(({ evaluations }, context) => {
@@ -271,10 +305,7 @@ export const EvaluateResponseSchema = z
     }
   });
 
-export const RewriteRequestSchema = z.object({
-  audience: AudienceProfileSchema,
-  candidate: JokeCandidateSchema,
-  operation: z.enum([
+export const RewriteOperationSchema = z.enum([
     "shorten_setup",
     "increase_surprise",
     "add_specificity",
@@ -284,17 +315,60 @@ export const RewriteRequestSchema = z.object({
     "preserve_wording",
     "shift_point_of_view",
     "improve_spoken_rhythm",
-  ]),
-  evaluation: CandidateEvaluationSchema,
-  preserveLines: z.array(z.string().trim().min(1)).max(8).default([]),
+]);
+
+export const RewriteRequestSchema = z
+  .object({
+    premise: PremiseSchema,
+    audience: AudienceSelectionSchema,
+    mode: RequestModeSchema.default("live"),
+    candidate: JokeCandidateSchema,
+    operation: RewriteOperationSchema,
+    evaluation: CandidateEvaluationSchema,
+    preserveLines: z
+      .array(conciseText("Line to preserve", 240))
+      .max(8)
+      .default([]),
+    maxWords: z.number().int().min(8).max(120).default(60),
+  })
+  .superRefine(({ candidate, evaluation }, context) => {
+    if (candidate.id !== evaluation.candidateId) {
+      context.addIssue({
+        code: "custom",
+        message: "The evaluation must belong to the selected candidate.",
+        path: ["evaluation", "candidateId"],
+      });
+    }
+  });
+
+export const RewriteResultSchema = z
+  .object({
+    rewrittenText: conciseText("Rewritten joke", 900),
+    changeSummary: conciseText("Change summary", 420),
+    preservedElements: z.array(conciseText("Preserved element", 240)).max(8),
+    remainingRisk: RiskSchema,
+  })
+  .strict();
+
+export const RewriteResponseSchema = z.object({
+  requestId: z.string().uuid(),
+  model: z.string().trim().min(1),
+  durationMs: z.number().int().nonnegative(),
+  source: ResponseSourceSchema,
+  rewrite: RewriteResultSchema,
 });
 
 export const HumanFeedbackRecordSchema = z.object({
   id: z.string().uuid(),
   anonymousParticipantId: z.string().trim().min(1).max(100),
   createdAt: z.string().datetime(),
-  audienceProfileId: z.string().trim().min(1),
+  audience: AudienceProfileSchema,
+  premise: PremiseSchema,
   candidateId: JokeCandidateSchema.shape.id,
+  jokeVariant: z.enum(["original", "rewritten"]),
+  jokeText: conciseText("Tested joke", 900),
+  predictedRank: z.number().int().min(1).max(3).optional(),
+  estimatedFit: z.number().int().min(0).max(100).optional(),
   reactionRating: z.number().int().min(1).max(5),
   wouldUse: z.boolean(),
   predictionComparison: z.enum(["weaker", "matched", "stronger"]),
@@ -302,7 +376,84 @@ export const HumanFeedbackRecordSchema = z.object({
   comment: z.string().trim().max(1000).optional(),
 });
 
+export const FeedbackExportSchema = z.object({
+  schemaVersion: z.literal(1),
+  exportedAt: z.string().datetime(),
+  records: z.array(HumanFeedbackRecordSchema),
+});
+
+export const GoldenRewriteSchema = z.object({
+  candidateId: JokeCandidateSchema.shape.id,
+  operation: RewriteOperationSchema,
+  result: RewriteResultSchema,
+});
+
+export const GoldenRunSchema = z
+  .object({
+    audience: AudienceProfileSchema,
+    candidates: z.array(JokeCandidateSchema).length(3),
+    evaluations: z.array(CandidateEvaluationSchema).length(3),
+    rewrites: z.array(GoldenRewriteSchema).min(1),
+  })
+  .superRefine(({ candidates, evaluations, rewrites }, context) => {
+    const candidateIds = new Set(candidates.map(({ id }) => id));
+    const mechanisms = new Set(candidates.map(({ mechanism }) => mechanism));
+    const evaluationIds = new Set(
+      evaluations.map(({ candidateId }) => candidateId),
+    );
+    const ranks = new Set(evaluations.map(({ finalRank }) => finalRank));
+
+    if (mechanisms.size !== 3) {
+      context.addIssue({
+        code: "custom",
+        message: "Golden runs require three unique mechanisms.",
+        path: ["candidates"],
+      });
+    }
+    if (
+      evaluationIds.size !== 3 ||
+      [...candidateIds].some((id) => !evaluationIds.has(id))
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "Golden evaluations must map to every candidate.",
+        path: ["evaluations"],
+      });
+    }
+    if (ranks.size !== 3 || ![1, 2, 3].every((rank) => ranks.has(rank))) {
+      context.addIssue({
+        code: "custom",
+        message: "Golden evaluations require ranks 1, 2, and 3.",
+        path: ["evaluations"],
+      });
+    }
+    if (rewrites.some(({ candidateId }) => !candidateIds.has(candidateId))) {
+      context.addIssue({
+        code: "custom",
+        message: "Golden rewrites must map to a candidate in the run.",
+        path: ["rewrites"],
+      });
+    }
+  });
+
+export const GoldenCaseSchema = z.object({
+  id: z.string().trim().min(1),
+  premise: PremiseSchema,
+  model: z.string().trim().min(1),
+  promptVersions: z.object({
+    writer: z.string().trim().min(1),
+    evaluator: z.string().trim().min(1),
+    rewriter: z.string().trim().min(1),
+  }),
+  reviewStatus: z.enum(["draft", "approved"]),
+  runs: z.array(GoldenRunSchema).length(2),
+});
+
 export type AudienceProfile = z.infer<typeof AudienceProfileSchema>;
+export type AudiencePresetId = z.infer<typeof AudiencePresetIdSchema>;
+export type AudienceSelection = z.infer<typeof AudienceSelectionSchema>;
+export type RequestMode = z.infer<typeof RequestModeSchema>;
+export type ResponseSource = z.infer<typeof ResponseSourceSchema>;
 export type Mechanism = z.infer<typeof MechanismSchema>;
 export type WriterCandidate = z.infer<typeof WriterCandidateSchema>;
 export type WriterOutput = z.infer<typeof WriterOutputSchema>;
@@ -317,4 +468,10 @@ export type GenerateResponse = z.infer<typeof GenerateResponseSchema>;
 export type EvaluateRequest = z.infer<typeof EvaluateRequestSchema>;
 export type EvaluateResponse = z.infer<typeof EvaluateResponseSchema>;
 export type RewriteRequest = z.infer<typeof RewriteRequestSchema>;
+export type RewriteOperation = z.infer<typeof RewriteOperationSchema>;
+export type RewriteResult = z.infer<typeof RewriteResultSchema>;
+export type RewriteResponse = z.infer<typeof RewriteResponseSchema>;
 export type HumanFeedbackRecord = z.infer<typeof HumanFeedbackRecordSchema>;
+export type FeedbackExport = z.infer<typeof FeedbackExportSchema>;
+export type GoldenRun = z.infer<typeof GoldenRunSchema>;
+export type GoldenCase = z.infer<typeof GoldenCaseSchema>;

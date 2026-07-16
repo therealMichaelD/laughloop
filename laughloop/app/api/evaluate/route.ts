@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
-import { NYC_TECH_MEETUP_AUDIENCE } from "@/lib/audience";
+import { resolveAudience } from "@/lib/audience";
 import {
   EvaluateRequestSchema,
   EvaluateResponseSchema,
@@ -10,6 +10,10 @@ import {
 import { evaluateCandidates } from "@/lib/server/evaluator";
 import { invalidRequest, toErrorResponse } from "@/lib/server/errors";
 import { getGemmaModel } from "@/lib/server/gemma";
+import {
+  assertGoldenCandidates,
+  resolveGoldenRun,
+} from "@/lib/server/golden-cases";
 import { logDevelopmentRequest } from "@/lib/server/observability";
 
 export const runtime = "nodejs";
@@ -17,6 +21,8 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const startedAt = Date.now();
   const requestId = randomUUID();
+  let source: "live" | "golden_demo" = "live";
+  let responseModel = getGemmaModel();
 
   try {
     let body: unknown;
@@ -27,16 +33,26 @@ export async function POST(request: Request) {
     }
 
     const input = EvaluateRequestSchema.parse(body);
-    const evaluations = await evaluateCandidates(
-      input.premise,
-      NYC_TECH_MEETUP_AUDIENCE,
-      input.candidates,
-    );
+    const audience = resolveAudience(input.audience);
+    source = input.mode === "demo" ? "golden_demo" : "live";
+    const evaluations =
+      input.mode === "demo"
+        ? (() => {
+            const { goldenCase, run } = resolveGoldenRun(
+              input.premise,
+              audience,
+            );
+            assertGoldenCandidates(run.candidates, input.candidates);
+            responseModel = goldenCase.model;
+            return run.evaluations;
+          })()
+        : await evaluateCandidates(input.premise, audience, input.candidates);
     const durationMs = Date.now() - startedAt;
     const response = EvaluateResponseSchema.parse({
       requestId,
-      model: getGemmaModel(),
+      model: responseModel,
       durationMs,
+      source,
       evaluations,
     });
 
@@ -46,6 +62,8 @@ export async function POST(request: Request) {
       durationMs,
       success: true,
       errorCode: "OK",
+      source,
+      model: responseModel,
     });
 
     return NextResponse.json(response);
@@ -57,6 +75,8 @@ export async function POST(request: Request) {
       durationMs: Date.now() - startedAt,
       success: false,
       errorCode: body.error.code,
+      source,
+      model: responseModel,
     });
     return NextResponse.json(body, { status });
   }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { AudienceProfile, JokeCandidate } from "@/lib/schemas";
+import { PIPELINE_SETTINGS } from "@/lib/pipeline-config";
 import {
   JokeCandidateSchema,
   WriterOutputSchema,
@@ -21,8 +22,8 @@ export async function writeCandidates(
       generateJsonText({
         systemInstruction: WRITER_SYSTEM_INSTRUCTION,
         prompt,
-        temperature: 0.9,
-        maxOutputTokens: 2_400,
+        temperature: PIPELINE_SETTINGS.writer.temperature,
+        maxOutputTokens: PIPELINE_SETTINGS.writer.maxOutputTokens,
       }),
     prompt: buildWriterPrompt(premise, audience),
     schema: WriterOutputSchema,

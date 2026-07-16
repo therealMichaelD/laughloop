@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from "@/lib/server/errors";
 
-export type ModelStage = "writer" | "evaluator";
+export type ModelStage = "writer" | "evaluator" | "rewriter";
 
 type DevelopmentRequestLog = {
   requestId: string;
@@ -8,6 +8,8 @@ type DevelopmentRequestLog = {
   durationMs: number;
   success: boolean;
   errorCode: ApiErrorCode | "OK";
+  source?: "live" | "golden_demo";
+  model?: string;
 };
 
 const LOG_PREFIX = "[laughloop:model-request]";
@@ -19,4 +21,3 @@ export function logDevelopmentRequest(entry: DevelopmentRequestLog) {
 
   console.info(LOG_PREFIX, JSON.stringify(entry));
 }
-

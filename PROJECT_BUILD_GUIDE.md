@@ -563,6 +563,20 @@ The Day 1 evaluator uses three fixed, contextual NYC tech-meetup perspectives to
 
 Development-only request observability records one sanitized completion event for each writer and evaluator call. Events contain only a request ID, stage, duration, success status, and safe application error code; premises, model output, provider traces, and credentials are excluded by the logger's typed interface. These request logs are disabled outside development.
 
+### 7.2.2 Current Day 2 implementation decisions
+
+As of July 16, 2026, Day 2 keeps the Day 1 framework and hosted model unchanged. Audience input is represented by one validated `AudienceSelection` union with preset and custom branches. Four contextual presets and the custom editor pass through the same resolver before writer, evaluator, rewriter, cache, and feedback use, so display labels never become an alternate source of prompt truth.
+
+Room A and Room B are independent `AudienceRun` records. A comparison is shown only when both runs are ready, their normalized premises match, and their resolved audience profiles differ. Starting a new Room A premise invalidates an incompatible Room B immediately so the UI cannot compare stale results.
+
+The rewriter is a separate Gemma call with a `0.65` temperature, `1,400` output-token limit, minimal thinking, and at most one structured-output repair. It returns one primary rewrite for one selected operation. Application validation rejects output that exceeds the length limit, drops required wording, or is unchanged after Unicode, case, punctuation, and whitespace normalization. Operation-specific checks also require `shorten_setup` to reduce the word count and `add_tag` to increase it.
+
+Human feedback remains local-first. Anonymous participant IDs use `laughloop.participant.v1`; validated feedback records use `laughloop.feedback.v1`; duplicate submissions are suppressed with a deterministic fingerprint. Export produces a versioned JSON document with `schemaVersion: 1` and no network transmission.
+
+Validated writer, evaluator, and rewriter responses are cached for the current tab in `sessionStorage` under the `laughloop.session.v1` namespace. Cache keys include the operation, model, prompt version, canonicalized input, and generation settings. Every cache hit is schema-validated, and the interface exposes a force-fresh action. The client deadline is `98` seconds so the server can complete the initial attempt plus its single bounded repair; each provider attempt has a `45`-second timeout.
+
+The offline catalog contains four complete two-audience scenarios with stored candidates, evaluations, and rewrites. `ai-confidence-two-rooms` received human approval on July 16, 2026; the other three remain drafts. Server routes expose only `approved` fixtures. The product calls this path a reviewed offline replay so it is not confused with the live playground, where users can enter unique premises and custom rooms. `DEMO_MODE=false` is the documented default, and draft fixtures cannot silently enter a public replay.
+
 ### 7.3 Why fine-tuning is not the MVP
 
 Fine-tuning may sound impressive, but it introduces data preparation, training, checkpoint management, evaluation, deployment, and reproducibility risk. The competition explicitly values rapid prototyping and insight. The project can demonstrate meaningful Gemma integration through prompting, structured roles, blinded evaluation, and human calibration.

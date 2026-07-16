@@ -7,6 +7,7 @@ export type ApiErrorCode =
   | "MODEL_RATE_LIMITED"
   | "MODEL_UNAVAILABLE"
   | "INVALID_MODEL_OUTPUT"
+  | "DEMO_CASE_UNAVAILABLE"
   | "INTERNAL_ERROR";
 
 type ApiErrorResponse = {
@@ -50,6 +51,16 @@ export class ModelOutputError extends AppError {
 
 export function invalidRequest(message: string) {
   return new AppError("INVALID_REQUEST", 400, message, false);
+}
+
+export function demoCaseUnavailable(message?: string) {
+  return new AppError(
+    "DEMO_CASE_UNAVAILABLE",
+    409,
+    message ??
+      "That exact premise and audience are not available as reviewed demo output.",
+    false,
+  );
 }
 
 export function providerError(error: unknown) {

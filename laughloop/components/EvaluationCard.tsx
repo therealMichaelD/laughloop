@@ -3,11 +3,15 @@ import type { CandidateEvaluation, JokeCandidate } from "@/lib/schemas";
 type EvaluationCardProps = {
   evaluation: CandidateEvaluation;
   candidate: JokeCandidate;
+  selected?: boolean;
+  onSelect?: () => void;
 };
 
 export function EvaluationCard({
   evaluation,
   candidate,
+  selected,
+  onSelect,
 }: EvaluationCardProps) {
   return (
     <article
@@ -68,6 +72,17 @@ export function EvaluationCard({
           ))}
         </div>
       </details>
+
+      {onSelect ? (
+        <button
+          className={selected ? "select-joke-button selected" : "select-joke-button"}
+          type="button"
+          onClick={onSelect}
+          aria-pressed={selected}
+        >
+          {selected ? "Selected for punch-up" : "Select for punch-up"}
+        </button>
+      ) : null}
     </article>
   );
 }

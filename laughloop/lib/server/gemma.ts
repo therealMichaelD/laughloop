@@ -2,9 +2,10 @@ import "server-only";
 
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
+import { DEFAULT_MODEL_ID } from "@/lib/pipeline-config";
 import { AppError, providerError } from "@/lib/server/errors";
 
-export const DEFAULT_GEMMA_MODEL = "gemma-4-26b-a4b-it";
+export const DEFAULT_GEMMA_MODEL = DEFAULT_MODEL_ID;
 const MODEL_TIMEOUT_MS = 45_000;
 
 export function getGemmaModel() {

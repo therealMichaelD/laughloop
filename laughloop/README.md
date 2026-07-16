@@ -1,57 +1,122 @@
 # LaughLoop
 
-LaughLoop is a Gemma-powered joke-writing copilot that writes for a specific room. The Day 1 vertical slice accepts a premise, generates exactly three structurally different jokes, and uses a separate blinded Gemma call to estimate how each candidate may fit an NYC tech meetup.
+LaughLoop is a Gemma-powered joke-writing copilot that helps a human write for a particular room. It creates exactly three structurally different directions, ranks anonymous shuffled candidates with a separate audience-panel call, applies one targeted rewrite, and records the real reaction for later calibration.
 
-Audience-fit results are heuristics, not objective funniness scores or guarantees of laughter.
+Audience-fit results are product heuristics. They are not objective funniness scores, calibrated laughter probabilities, or guarantees about every person in an audience.
 
-## Day 1 workflow
+## Day 2 workflow
 
-1. The browser sends a premise and the fixed `nyc-tech-meetup` preset ID to `POST /api/generate`.
-2. The server supplies the full audience profile and asks `gemma-4-26b-a4b-it` for exactly three concise candidates using unique comedic mechanisms.
-3. Zod validates the JSON, mechanism uniqueness, and near-duplicate content. Invalid model output receives one repair attempt and no more.
-4. The browser displays the candidates immediately.
-5. The browser sends those candidates to `POST /api/evaluate`.
-6. The server assigns fresh opaque IDs, removes writer metadata, randomizes order, and makes a separate evaluator call.
-7. Three audience perspectives vote on every anonymous candidate.
-8. Application code calculates estimated audience fit, rank, panel disagreement, confidence, and aggregated risk. Gemma does not set the final score or rank.
-9. If ranking fails, the candidate cards remain on screen and the user can retry only the blinded ranking.
+1. Enter a premise and choose one of four audience presets or build a custom contextual audience.
+2. `POST /api/generate` resolves the audience on the server and asks `gemma-4-26b-a4b-it` for exactly three structurally distinct candidates.
+3. Zod validates the response, unique mechanisms, and near-duplicate protection. Malformed model output gets one repair attempt.
+4. `POST /api/evaluate` assigns fresh opaque IDs, shuffles candidate order, and asks a separate Gemma panel to analyze the room.
+5. Deterministic application code calculates estimated fit, rank, disagreement, confidence, and risk from three contextual panel viewpoints.
+6. The human can keep the same premise, choose another audience, and generate a completely independent Room B run.
+7. The human selects any ranked candidate and one punch-up operation. `POST /api/rewrite` returns exactly one validated rewrite.
+8. The original and rewrite remain side by side. The human can edit and copy the rewrite without replacing the original.
+9. A real reaction can be saved anonymously in the browser and exported as versioned JSON.
 
-The writer uses temperature `0.9` with a 2,400-token output cap. The evaluator uses temperature `0.2` with a 5,400-token cap. Both use minimal Gemma 4 thinking and a 45-second server request timeout.
+Generation, evaluation, and rewriting remain separate Gemma calls. If ranking fails, candidates stay visible. If rewriting fails, the original and previous successful rewrite remain intact.
+
+## Audiences and room comparison
+
+The four checked-in presets are:
+
+- NYC tech meetup — topic-savvy strangers, dry/clever tone, light edge.
+- Family dinner — mixed familiarity, warm/accessible tone, clean boundaries.
+- College open mic — energetic, absurd, conversational, medium edge.
+- Corporate all-hands — concise, inclusive, low-reputational-risk material.
+
+Presets are validated at module load. Custom audiences expose venue, relationship, topic familiarity, optional locale and age context, tone, energy, edge tolerance, avoided topics, and notes. Comma-separated fields are trimmed and deduplicated before Zod validation. All three endpoints use the same `AudienceSelection` contract and `resolveAudience()` implementation.
+
+Room A and Room B are independent run objects containing immutable audience snapshots. Room B must use the exact Room A premise and a different audience. A new incompatible Room A invalidates stale Room B state, and the comparison component also refuses to render mismatched premises.
+
+## Targeted rewrite
+
+Supported operations:
+
+- Shorten the setup
+- Increase the surprise
+- Add specificity
+- Add a tag
+- Make it safer for this room
+- Make it bolder without targeting a protected group
+- Preserve wording more closely
+- Shift point of view
+- Improve spoken rhythm
+
+The rewriter receives only the premise, selected candidate, matching visible evaluation, resolved audience, one operation, optional preserve lines, and a maximum word count. It uses temperature `0.65`, minimal thinking, and a 1,400-token output cap. Validation rejects lists, partial results, missing risk/change metadata, normalized no-op edits, ineffective shorten/add-tag operations, lost required lines, and over-length rewrites. One repair attempt is allowed.
+
+## Feedback and export
+
+Feedback is stored under `laughloop.feedback.v1` in `localStorage`. An anonymous `participant-…` identifier is generated once and reused; names and email addresses are not collected. Each record contains the audience snapshot, premise, exact tested text, original/rewritten variant, predicted rank and fit snapshot, 1–5 reaction, observed outcome, would-use response, prediction comparison, optional comment, and ISO timestamp.
+
+Malformed stored records are ignored instead of crashing the page. Duplicate saves are prevented by a content fingerprint. Exported files have this shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-07-16T00:00:00.000Z",
+  "records": []
+}
+```
+
+Only valid records are exported, using a filename such as `laughloop-feedback-2026-07-16.json`.
+
+## Session cache
+
+Successful writer, evaluator, and rewriter responses are stored in versioned `sessionStorage` entries for rehearsal reuse. Stable keys include the schema version, model, prompt version, normalized inputs, candidate content where applicable, selected operation, and generation settings. They exclude API keys, request IDs, durations, timestamps, and evaluator-only opaque IDs.
+
+Every cached value is validated with the same response schema used for live responses. Corrupt or old-version entries are removed and the live call continues. Reused results are labeled `Reused this session's validated result`, and every live run has a force-fresh control.
+
+## Reviewed offline replay
+
+Four complete two-room scenarios live in `lib/server/golden-cases.ts`:
+
+1. Confidently wrong AI — NYC tech meetup and family dinner.
+2. Video-meeting silence — corporate all-hands and college open mic.
+3. Self-checkout as unpaid work — family dinner and NYC tech meetup.
+4. Group-chat indecision — close friends and corporate all-hands.
+
+Fixtures contain three candidates, panel evaluations, deterministic ranks, at least one rewrite, model/prompt metadata, and a `reviewStatus`. The server validates every fixture at module load and tests them without calling the model API.
+
+Only `reviewStatus: "approved"` cases can enter the offline replay. `ai-confidence-two-rooms` was approved by human review on July 16, 2026; the other three fixtures remain drafts. The app never represents drafts as reviewed output. To approve another case, review both room runs and their rewrites in `lib/server/golden-cases.ts`, then change only that case's `reviewStatus` to `"approved"` and rerun the tests.
+
+The default live playground accepts any valid premise with a preset or custom room and calls Gemma. The reviewed offline replay is a separate outage-safe path: it uses the same visible components and three routes, is labeled `Reviewed offline replay — fixed cached output`, accepts exact approved premise/audience/candidate combinations only, and does not access `GEMINI_API_KEY`.
 
 ## Architecture
 
 ```text
-Browser premise form
+Browser premise + AudienceSelection
   → POST /api/generate
   → server-only writer prompt + Gemma
   → Zod validation (one repair maximum)
-  → three visible candidates
+  → three visible structural directions
   → POST /api/evaluate
   → server-only opaque IDs + cryptographic shuffle
-  → separate panel prompt + Gemma
-  → Zod coverage validation (one repair maximum)
-  → deterministic scoring and ranking
-  → ranked results, risks, reasons, and uncertainty
+  → separate contextual panel prompt + Gemma
+  → deterministic fit/risk/disagreement ranking
+  → human selects one candidate + one operation
+  → POST /api/rewrite
+  → one validated rewrite beside the preserved original
+  → anonymous browser feedback + JSON export
 ```
 
-Prompts are visible in `lib/server/prompts.ts`. Shared data contracts are in `lib/schemas.ts`. The blinding and aggregation logic is in `lib/server/blinding.ts` and `lib/server/scoring.ts`.
+Client components never import from `lib/server/`. The Gemini API key, model client, prompts, live calls, fixture gate, blinding, validation, and scoring stay on the server. Browser state manages the two run snapshots, session cache, manual editing, clipboard actions, and local feedback.
 
-## Scoring heuristic
+## Model settings
 
-The server takes the median panel score for each observable property and applies this documented initial weighting:
+| Stage | Temperature | Output cap | Thinking | Role |
+|---|---:|---:|---|---|
+| Writer | 0.9 | 2,400 tokens | Minimal | Three structurally distinct candidates |
+| Evaluator | 0.2 | 5,400 tokens | Minimal | Three contextual viewpoints, no final app rank |
+| Rewriter | 0.65 | 1,400 tokens | Minimal | One selected operation, one primary rewrite |
 
-- Audience fit: 30%
-- Surprise: 20%
-- Clarity: 15%
-- Originality: 15%
-- Voice alignment: 10%
-- Timing: 10%
-
-The 1–5 weighted value is normalized internally to 0–100. A six-point penalty is applied only for each risk level above the room's edge tolerance. Average panel score range determines disagreement; disagreement and aggregate risk determine confidence. This formula is a product heuristic to prioritize human testing, not a calibrated probability.
+The Google SDK has a 45-second timeout per model attempt. The browser allows 98 seconds so the initial attempt plus the single permitted structured-output repair can finish, then stops with preserved work and a recovery action.
 
 ## Local setup
 
-Requirements: Node.js 20 or newer and a Gemini API key with access to the hosted Gemma model.
+Requirements: Node.js 20 or newer and, for live mode, a Gemini API key with hosted Gemma access.
 
 ```bash
 cd laughloop
@@ -59,14 +124,15 @@ npm install
 cp .env.example .env.local
 ```
 
-Then add the real key to `.env.local`:
+Configure `.env.local`:
 
 ```text
 GEMINI_API_KEY=your_key_here
 GEMMA_MODEL=gemma-4-26b-a4b-it
+DEMO_MODE=false
 ```
 
-Start the application:
+`GEMINI_API_KEY` is unnecessary for an approved offline replay. Start the app:
 
 ```bash
 npm run dev
@@ -74,7 +140,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## Verification commands
+## Verification
 
 ```bash
 npm run lint
@@ -82,20 +148,21 @@ npm test
 npm run build
 ```
 
-The test suite covers schemas, malformed-output repair, opaque-ID mapping, randomized evaluator presentation, complete panel coverage, and deterministic aggregation.
+The suite covers schemas, four audience presets, custom normalization, opaque blinding and shuffling, deterministic scoring, structured-output repair, targeted rewrite contracts and no-op rejection, independent run state, stale-comparison rejection, feedback parsing/deduplication/export, stable cache keys/version invalidation, and golden-fixture review gating.
 
-## API-key security
+## Security and responsible humor
 
-- `GEMINI_API_KEY` is read only by `lib/server/gemma.ts`.
-- Model clients, prompts, model calls, blinding, shuffling, validation, and ranking live in server-only modules or route handlers.
-- There is no `NEXT_PUBLIC_` secret variable.
-- `.env.local` and all `.env*` files are ignored; only the empty `.env.example` is allowed into source control.
-- API responses return safe error codes and messages, never provider errors or credentials.
+- `GEMINI_API_KEY` is read only in server code and is never prefixed with `NEXT_PUBLIC_`.
+- `.env.local` and all `.env*` files are ignored except the empty `.env.example`.
+- Development logs accept only request ID, stage, duration, success, safe error code, source, and model—never prompts, output, provider traces, private feedback, or credentials.
+- Audience adaptation uses venue, relationship, familiarity, requested tone, and explicit boundaries rather than demographic stereotypes.
+- The panel exposes disagreement and uncertainty and never claims universal funniness.
+- The human selects, edits, copies, rejects, and tests the material.
 
-## Development observability
+## Known limitations
 
-In development, each completed writer or evaluator request emits one sanitized server log with only the request ID, stage, duration, success status, and safe error code. Premises, model output, provider traces, and credentials are never accepted by the logging helper or written to these logs. Request logs are disabled outside development.
-
-## Day 1 scope
-
-The rewrite request and human feedback schemas exist for compatibility with the full plan, but their interfaces are intentionally not included in Day 1. Authentication, storage, editable audiences, deployment, analytics, saved projects, mocks, and demo-mode responses are also out of scope for this vertical slice.
+- Gemma participates in both writing and evaluation, so the panel is a hypothesis generator rather than independent ground truth.
+- Scores are not calibrated against enough human outcomes to be probabilities.
+- Feedback is intentionally local to one browser until exported.
+- Reviewed offline replay is intentionally limited to exact approved fixtures; unique premises and rooms require the live playground and model API.
+- Public rate limiting and deployment are outside Day 2 scope.

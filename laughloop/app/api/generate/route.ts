@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
-import { NYC_TECH_MEETUP_AUDIENCE } from "@/lib/audience";
+import { resolveAudience } from "@/lib/audience";
 import {
   GenerateRequestSchema,
   GenerateResponseSchema,
 } from "@/lib/schemas";
 import { invalidRequest, toErrorResponse } from "@/lib/server/errors";
 import { getGemmaModel } from "@/lib/server/gemma";
+import { resolveGoldenRun } from "@/lib/server/golden-cases";
 import { logDevelopmentRequest } from "@/lib/server/observability";
 import { writeCandidates } from "@/lib/server/writer";
 
@@ -17,6 +18,8 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const startedAt = Date.now();
   const requestId = randomUUID();
+  let source: "live" | "golden_demo" = "live";
+  let responseModel = getGemmaModel();
 
   try {
     let body: unknown;
@@ -27,15 +30,25 @@ export async function POST(request: Request) {
     }
 
     const input = GenerateRequestSchema.parse(body);
-    const candidates = await writeCandidates(
-      input.premise,
-      NYC_TECH_MEETUP_AUDIENCE,
-    );
+    const audience = resolveAudience(input.audience);
+    source = input.mode === "demo" ? "golden_demo" : "live";
+    const candidates =
+      input.mode === "demo"
+        ? (() => {
+            const { goldenCase, run } = resolveGoldenRun(
+              input.premise,
+              audience,
+            );
+            responseModel = goldenCase.model;
+            return run.candidates;
+          })()
+        : await writeCandidates(input.premise, audience);
     const durationMs = Date.now() - startedAt;
     const response = GenerateResponseSchema.parse({
       requestId,
-      model: getGemmaModel(),
+      model: responseModel,
       durationMs,
+      source,
       candidates,
     });
 
@@ -45,6 +58,8 @@ export async function POST(request: Request) {
       durationMs,
       success: true,
       errorCode: "OK",
+      source,
+      model: responseModel,
     });
 
     return NextResponse.json(response);
@@ -56,6 +71,8 @@ export async function POST(request: Request) {
       durationMs: Date.now() - startedAt,
       success: false,
       errorCode: body.error.code,
+      source,
+      model: responseModel,
     });
     return NextResponse.json(body, { status });
   }
