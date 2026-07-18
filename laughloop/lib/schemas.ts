@@ -16,9 +16,9 @@ export const MechanismSchema = z.enum([
 ]);
 
 export const AudienceProfileSchema = z.object({
-  id: z.string().trim().min(1),
-  name: z.string().trim().min(1),
-  venue: z.string().trim().min(1),
+  id: conciseText("Audience ID", 80),
+  name: conciseText("Audience name", 80),
+  venue: conciseText("Venue", 160),
   relationship: z.enum([
     "strangers",
     "acquaintances",
@@ -27,13 +27,16 @@ export const AudienceProfileSchema = z.object({
     "family",
   ]),
   topicFamiliarity: z.enum(["low", "medium", "high"]),
-  localeContext: z.string().trim().min(1).optional(),
-  ageContext: z.string().trim().min(1).optional(),
-  tonePreferences: z.array(z.string().trim().min(1)).min(1).max(6),
+  localeContext: conciseText("Locale context", 160).optional(),
+  ageContext: conciseText("Age context", 120).optional(),
+  tonePreferences: z
+    .array(conciseText("Tone preference", 80))
+    .min(1)
+    .max(6),
   energy: z.enum(["low", "medium", "high"]),
   edgeTolerance: z.enum(["clean", "light", "medium", "high"]),
-  avoidTopics: z.array(z.string().trim().min(1)).max(12),
-  notes: z.string().trim().min(1).max(500).optional(),
+  avoidTopics: z.array(conciseText("Avoided topic", 80)).max(12),
+  notes: conciseText("Audience notes", 500).optional(),
 });
 
 export const AudiencePresetIdSchema = z.enum([

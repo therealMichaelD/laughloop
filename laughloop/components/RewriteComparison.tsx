@@ -2,6 +2,12 @@
 
 import { useState } from "react";
 
+import {
+  diffWords,
+  estimatedSpeakingSeconds,
+  signedDelta,
+  wordCount,
+} from "@/lib/client/presentation";
 import type { JokeCandidate, RewriteResult } from "@/lib/schemas";
 
 type RewriteComparisonProps = {
@@ -20,6 +26,13 @@ export function RewriteComparison({
   onEdit,
 }: RewriteComparisonProps) {
   const [copyStatus, setCopyStatus] = useState("");
+  const diff = diffWords(original.jokeText, editedText);
+  const originalWords = wordCount(original.jokeText);
+  const revisedWords = wordCount(editedText);
+  const originalSeconds =
+    original.estimatedSeconds || estimatedSpeakingSeconds(original.jokeText);
+  const revisedSeconds = estimatedSpeakingSeconds(editedText);
+  const timingDelta = revisedSeconds - originalSeconds;
 
   async function copyRewrite() {
     try {
@@ -31,7 +44,11 @@ export function RewriteComparison({
   }
 
   return (
-    <section className="rewrite-comparison" aria-labelledby="rewrite-title">
+    <section
+      className="rewrite-comparison"
+      id="rewrite"
+      aria-labelledby="rewrite-title"
+    >
       <div className="section-heading">
         <div>
           <p className="eyebrow">Human-controlled result</p>
@@ -45,12 +62,42 @@ export function RewriteComparison({
               : "Live Gemma rewrite"}
         </p>
       </div>
+      <div className="rewrite-deltas" aria-label="Rewrite length comparison">
+        <span>
+          Words {originalWords} → {revisedWords} (
+          {signedDelta(revisedWords - originalWords)})
+        </span>
+        <span>
+          Timing ~{originalSeconds}s → ~{revisedSeconds}s (
+          {timingDelta === 0 ? "no change" : `${signedDelta(timingDelta)}s`})
+        </span>
+      </div>
       <div className="rewrite-grid">
         <article>
           <span className="field-label">Original</span>
-          <p className="ranked-joke">{original.jokeText}</p>
+          <p className="ranked-joke diff-copy">
+            {diff.originalParts.map((part, index) =>
+              part.kind === "removed" ? (
+                <del key={`${part.value}-${index}`}>{part.value}</del>
+              ) : (
+                <span key={`${part.value}-${index}`}>{part.value}</span>
+              ),
+            )}
+          </p>
         </article>
         <article>
+          <div className="rewrite-highlight">
+            <span className="field-label">Changed-word preview</span>
+            <p className="ranked-joke diff-copy">
+              {diff.revisedParts.map((part, index) =>
+                part.kind === "added" ? (
+                  <mark key={`${part.value}-${index}`}>{part.value}</mark>
+                ) : (
+                  <span key={`${part.value}-${index}`}>{part.value}</span>
+                ),
+              )}
+            </p>
+          </div>
           <label htmlFor="edited-rewrite">
             <span className="field-label">Editable rewrite</span>
             <textarea
@@ -62,7 +109,7 @@ export function RewriteComparison({
             />
           </label>
           <button type="button" className="secondary-button" onClick={copyRewrite}>
-            Copy rewrite
+            Copy final joke
           </button>
           <span className="copy-status" role="status">
             {copyStatus}

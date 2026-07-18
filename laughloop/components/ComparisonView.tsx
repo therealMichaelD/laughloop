@@ -1,4 +1,8 @@
 import { winnerForRun, type AudienceRun } from "@/lib/run";
+import {
+  estimatedFitLabel,
+  panelAgreementLabel,
+} from "@/lib/client/presentation";
 
 type ComparisonViewProps = {
   primary: AudienceRun;
@@ -17,11 +21,16 @@ function WinnerSummary({ run, label }: { run: AudienceRun; label: string }) {
       </span>
       <p className="ranked-joke">{winner.candidate.jokeText}</p>
       <div className="metric-row">
-        <span>Estimated fit {winner.evaluation.overallScore}/100</span>
-        <span>{winner.evaluation.disagreementLabel} disagreement</span>
+        <span>{estimatedFitLabel(winner.evaluation.fitMedian)} for this room</span>
+        <span>
+          {panelAgreementLabel(winner.evaluation.disagreementLabel)}
+        </span>
         <span>{winner.evaluation.aggregatedRisk} risk</span>
       </div>
-      <p>{winner.evaluation.whyItMayWork}</p>
+      <details className="winner-fit-details">
+        <summary>Why this wins here</summary>
+        <p>{winner.evaluation.whyItMayWork}</p>
+      </details>
     </article>
   );
 }
@@ -33,7 +42,11 @@ export function ComparisonView({ primary, comparison }: ComparisonViewProps) {
     primaryWinner?.candidate.mechanism !== comparisonWinner?.candidate.mechanism;
 
   return (
-    <section className="comparison-section" aria-labelledby="comparison-title">
+    <section
+      className="comparison-section"
+      id="comparison"
+      aria-labelledby="comparison-title"
+    >
       <div className="section-heading">
         <div>
           <p className="eyebrow">Signature comparison</p>
@@ -50,8 +63,14 @@ export function ComparisonView({ primary, comparison }: ComparisonViewProps) {
         <WinnerSummary run={comparison} label="Room B" />
       </div>
       <p className="transparency-note">
-        These scores are heuristics within each simulated room, not calibrated
-        laughter probabilities or claims about every person in that audience.
+        Estimated fit is a Gemma-assisted room heuristic, not a laughter
+        probability or a claim about every person in an audience.
+      </p>
+      <p className="baseline-note">
+        Fair baseline: the blinded study uses the same Gemma model, premise,
+        and comparable writer settings, but gives the generic joke no audience
+        context, structural-diversity instruction, panel ranking, or revision
+        advice.
       </p>
     </section>
   );

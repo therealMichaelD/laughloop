@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import type {
   CandidateEvaluation,
@@ -20,12 +20,15 @@ export const OPERATION_LABELS: Record<RewriteOperation, string> = {
   improve_spoken_rhythm: "Improve spoken rhythm",
 };
 
+const ALL_OPERATIONS = Object.keys(OPERATION_LABELS) as RewriteOperation[];
+
 type PunchUpControlsProps = {
   audienceName: string;
   candidate: JokeCandidate;
   evaluation: CandidateEvaluation;
   busy: boolean;
   error?: string;
+  availableOperations?: RewriteOperation[];
   onRewrite: (input: {
     operation: RewriteOperation;
     preserveLines: string[];
@@ -39,15 +42,34 @@ export function PunchUpControls({
   evaluation,
   busy,
   error,
+  availableOperations,
   onRewrite,
 }: PunchUpControlsProps) {
+  const operationKey = availableOperations?.join("|");
+  const operations = useMemo(
+    () =>
+      operationKey === undefined
+        ? ALL_OPERATIONS
+        : operationKey
+          ? (operationKey.split("|") as RewriteOperation[])
+          : [],
+    [operationKey],
+  );
   const [operation, setOperation] =
-    useState<RewriteOperation>("add_specificity");
+    useState<RewriteOperation>(operations[0] ?? "add_specificity");
   const [preserveText, setPreserveText] = useState("");
   const [maxWords, setMaxWords] = useState(60);
+  const isReviewedReplay = availableOperations !== undefined;
+  const selectedOperation = operations.includes(operation)
+    ? operation
+    : (operations[0] ?? "add_specificity");
 
   return (
-    <section className="punch-up-panel" aria-labelledby="punch-up-title">
+    <section
+      className="punch-up-panel"
+      id="punch-up"
+      aria-labelledby="punch-up-title"
+    >
       <div className="section-heading">
         <div>
           <p className="eyebrow">Step 3 · Separate rewriter call</p>
@@ -65,42 +87,60 @@ export function PunchUpControls({
           <span>One punch-up operation</span>
           <select
             id="rewrite-operation"
-            value={operation}
-            disabled={busy}
+            value={selectedOperation}
+            disabled={busy || operations.length === 0}
             onChange={(event) =>
               setOperation(event.target.value as RewriteOperation)
             }
           >
-            {Object.entries(OPERATION_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
+            {operations.length > 0 ? (
+              operations.map((value) => (
+                <option key={value} value={value}>
+                  {OPERATION_LABELS[value]}
+                </option>
+              ))
+            ) : (
+              <option>No approved cached operation</option>
+            )}
           </select>
+          {availableOperations ? (
+            <small className="field-help">
+              Reviewed replay: only the human-approved cached operation is
+              available.
+            </small>
+          ) : null}
         </label>
-        <label htmlFor="preserve-lines">
-          <span>Wording to preserve (one line per row)</span>
-          <textarea
-            id="preserve-lines"
-            rows={3}
-            value={preserveText}
-            maxLength={600}
-            disabled={busy}
-            onChange={(event) => setPreserveText(event.target.value)}
-          />
-        </label>
-        <label htmlFor="max-words">
-          <span>Maximum words</span>
-          <input
-            id="max-words"
-            type="number"
-            min={8}
-            max={120}
-            value={maxWords}
-            disabled={busy}
-            onChange={(event) => setMaxWords(Number(event.target.value))}
-          />
-        </label>
+        {!isReviewedReplay ? (
+          <>
+            <label htmlFor="preserve-lines">
+              <span>Wording to preserve (one line per row)</span>
+              <textarea
+                id="preserve-lines"
+                rows={3}
+                value={preserveText}
+                maxLength={600}
+                disabled={busy}
+                onChange={(event) => setPreserveText(event.target.value)}
+              />
+            </label>
+            <label htmlFor="max-words">
+              <span>Maximum words</span>
+              <input
+                id="max-words"
+                type="number"
+                min={8}
+                max={120}
+                value={maxWords}
+                disabled={busy}
+                onChange={(event) => setMaxWords(Number(event.target.value))}
+              />
+            </label>
+          </>
+        ) : (
+          <p className="field-help">
+            This replay preserves the exact reviewed rewrite constraints.
+          </p>
+        )}
       </div>
       {error ? (
         <div className="inline-error" role="alert">
@@ -114,15 +154,17 @@ export function PunchUpControls({
       <button
         type="button"
         className="primary-button"
-        disabled={busy}
+        disabled={busy || operations.length === 0}
         onClick={() =>
           onRewrite({
-            operation,
-            preserveLines: preserveText
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean),
-            maxWords,
+            operation: selectedOperation,
+            preserveLines: isReviewedReplay
+              ? []
+              : preserveText
+                  .split("\n")
+                  .map((line) => line.trim())
+                  .filter(Boolean),
+            maxWords: isReviewedReplay ? 60 : maxWords,
           })
         }
       >

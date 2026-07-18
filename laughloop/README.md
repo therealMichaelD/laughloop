@@ -4,15 +4,20 @@ LaughLoop is a Gemma-powered joke-writing copilot that helps a human write for a
 
 Audience-fit results are product heuristics. They are not objective funniness scores, calibrated laughter probabilities, or guarantees about every person in an audience.
 
+![LaughLoop product comparison showing different winning jokes for an NYC tech meetup and a family dinner](public/product-screenshot.png)
+
+[Open the public reviewed demo](https://laughloop-psi.vercel.app/) ·
+[Watch the captioned demo video](https://laughloop-psi.vercel.app/laughloop-demo.webm)
+
 ![LaughLoop architecture showing separate Gemma calls, deterministic blinding and ranking, human editing, and anonymous study analysis](public/architecture.svg)
 
 ## Day 3 evidence system
 
 LaughLoop now includes a dedicated blinded human-study workflow at `/study`. It compares the production pipeline’s deterministic rank-1 audience-conditioned candidate with a fair generic candidate from the same Gemma model. The generic baseline receives the same premise and comparable writer settings, but no audience context, mechanism-diversity requirement, panel score, revision advice, or competing candidate.
 
-The frozen corpus contains 12 primary baseline trials across 12 premises and all four audience presets, plus six predictor-validation trials and six predeclared order-stability candidate sets. The owner explicitly approved all 18 pairs for participant testing on July 17, 2026. The published participant packet is blinded and source-free.
+The frozen corpus contains 12 primary baseline trials across 12 premises and all four audience presets, plus six predictor-validation trials and six predeclared order-stability candidate sets. The owner explicitly approved all 18 pairs for participant testing on July 17, 2026. The published participant packet is blinded and source-free. The completed frozen order experiment kept the same top choice in four of six sets (66.7%) and produced 72.2% pairwise-order agreement.
 
-Human-evaluation protocol version `1.0` also received explicit owner approval on July 17, 2026. The production and synthetic participant flows passed a clean browser check the same day; collection remains gated on tester-return instructions and recruitment.
+Human-evaluation protocol version `1.0` also received explicit owner approval on July 17, 2026. The production and synthetic participant flows passed a clean browser check the same day. The export-return decision is frozen: participants reply to their invitation email with the exported JSON attached. Collection can begin as soon as the public study URL is inserted into the invitation.
 
 Current real-data status: **0 participants, 0 primary comparisons, study not started**. No result or win-rate claim is made. The final `public/results.svg` generator refuses to run before 60 valid real primary comparisons exist.
 
@@ -27,6 +32,7 @@ The protocol is in [`docs/HUMAN_EVALUATION_PROTOCOL.md`](docs/HUMAN_EVALUATION_P
 - Deterministic assignment selects six primary and two predictor trials, balances audience coverage, and independently flips left/right orientation for each participant.
 - Partial answers, completed answers, and assignment survive refresh in versioned `localStorage`.
 - Anonymous exports include exact shown orientation and ratings but no source labels, prompts, scores, names, emails, IP addresses, or browser fingerprint.
+- Participants return an export in exactly one way: reply to the invitation email with the exported JSON file attached. The organizer must detach the file without adding the sender's identity to its filename or study data.
 - Development-only `/study?preview=1` is visibly synthetic; preview exports are marked `synthetic_preview` and the analyzer excludes them.
 - Returned raw exports belong in `data/study/raw/`, which is Git-ignored. Optional comments never enter logs or aggregate artifacts.
 
@@ -53,7 +59,7 @@ The canonical manifest, source key, keyed-blinding secret, source-labeled review
 2. `POST /api/generate` resolves the audience on the server and asks `gemma-4-26b-a4b-it` for exactly three structurally distinct candidates.
 3. Zod validates the response, unique mechanisms, and near-duplicate protection. Malformed model output gets one repair attempt.
 4. `POST /api/evaluate` assigns fresh opaque IDs, shuffles candidate order, and asks a separate Gemma panel to analyze the room.
-5. Deterministic application code calculates estimated fit, rank, disagreement, confidence, and risk from three contextual panel viewpoints.
+5. Deterministic application code calculates estimated fit, rank, disagreement, the displayed panel-agreement label, and risk from three contextual panel viewpoints.
 6. The human can keep the same premise, choose another audience, and generate a completely independent Room B run.
 7. The human selects any ranked candidate and one punch-up operation. `POST /api/rewrite` returns exactly one validated rewrite.
 8. The original and rewrite remain side by side. The human can edit and copy the rewrite without replacing the original.
@@ -123,7 +129,7 @@ Four complete two-room scenarios live in `lib/server/golden-cases.ts`:
 
 Fixtures contain three candidates, panel evaluations, deterministic ranks, at least one rewrite, model/prompt metadata, and a `reviewStatus`. The server validates every fixture at module load and tests them without calling the model API.
 
-Only `reviewStatus: "approved"` cases can enter the offline replay. `ai-confidence-two-rooms` was approved by human review on July 16, 2026; the other three fixtures remain drafts. The app never represents drafts as reviewed output. To approve another case, review both room runs and their rewrites in `lib/server/golden-cases.ts`, then change only that case's `reviewStatus` to `"approved"` and rerun the tests.
+All four scenarios received human content, safety, and cache-completeness approval by July 17, 2026. Only `reviewStatus: "approved"` cases can enter the offline replay, modified candidates are rejected, and each fixture exposes only its reviewed cached rewrite operation. Any future draft fixture remains unavailable until it passes the same review and tests.
 
 The default live playground accepts any valid premise with a preset or custom room and calls Gemma. The reviewed offline replay is a separate outage-safe path: it uses the same visible components and three routes, is labeled `Reviewed offline replay — fixed cached output`, accepts exact approved premise/audience/candidate combinations only, and does not access `GEMINI_API_KEY`.
 
@@ -175,9 +181,12 @@ Configure `.env.local`:
 GEMINI_API_KEY=your_key_here
 GEMMA_MODEL=gemma-4-26b-a4b-it
 DEMO_MODE=false
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+PUBLIC_RATE_LIMIT_MAX=24
+PUBLIC_RATE_LIMIT_WINDOW_MS=600000
 ```
 
-`GEMINI_API_KEY` is unnecessary for an approved offline replay. Start the app:
+`NEXT_PUBLIC_SITE_URL` is a non-secret canonical origin for share metadata; set it to the verified public origin when not deploying on Vercel. `GEMINI_API_KEY` is unnecessary for an approved offline replay. Start the app:
 
 ```bash
 npm run dev
@@ -190,8 +199,13 @@ Open [http://localhost:3000](http://localhost:3000).
 ```bash
 npm run lint
 npm test
+npm run test:e2e
 npm run build
 ```
+
+The Playwright check uses installed Chrome, starts the app with
+`DEMO_MODE=true`, and substitutes approved fixtures for its live-workspace
+feedback pass, so it never requires a Gemini key or paid model call.
 
 Maintainers with the ignored private study inputs should also run
 `npm run study:validate` and `npm run study:analyze`.
@@ -201,7 +215,9 @@ The suite covers schemas, four audience presets, custom normalization, opaque bl
 ## Security and responsible humor
 
 - `GEMINI_API_KEY` is read only in server code and is never prefixed with `NEXT_PUBLIC_`.
-- `.env.local` and all `.env*` files are ignored except the empty `.env.example`.
+- `.env.local` and all `.env*` files are ignored except the documented placeholder `.env.example`.
+- Live writer, evaluator, and rewriter routes share a server-side fixed-window limit of 24 model-backed requests per 10 minutes by default. Reviewed replay requests consume no model quota and bypass that limiter.
+- Public-limit and provider-quota responses use safe 429 errors and `Retry-After` without exposing provider traces.
 - Development logs accept only request ID, stage, duration, success, safe error code, source, and model—never prompts, output, provider traces, private feedback, or credentials.
 - Audience adaptation uses venue, relationship, familiarity, requested tone, and explicit boundaries rather than demographic stereotypes.
 - The panel exposes disagreement and uncertainty and never claims universal funniness.
@@ -213,7 +229,21 @@ The suite covers schemas, four audience presets, custom normalization, opaque bl
 - Scores are not calibrated against enough human outcomes to be probabilities.
 - Feedback is intentionally local to one browser until exported.
 - Reviewed offline replay is intentionally limited to exact approved fixtures; unique premises and rooms require the live playground and model API.
-- Public rate limiting and deployment are outside Day 2 scope.
+- The public rate limiter is per server instance, so it is a basic hackathon abuse control rather than a globally strict distributed quota.
 - The owner approved all 18 human-study trials for participant testing on July 17, 2026; source-bearing review data remains private.
-- No real Day 3 participant response has been imported yet, so order stability remains gated and calibration is `insufficient_data`.
+- No real Day 3 participant response has been imported yet, so human-effect estimates are unavailable and calibration is `insufficient_data`.
+- The order experiment changed the top choice in two of six frozen sets, reinforcing that panel output is an estimate rather than ground truth.
 - The small planned convenience sample will describe only this study, not population-level or universal humor preference.
+
+## Submission materials
+
+- [`public/product-screenshot.png`](public/product-screenshot.png) is the final in-product comparison capture.
+- [`public/laughloop-demo.webm`](public/laughloop-demo.webm) is the reproducible captioned public demo cut.
+- [`docs/KAGGLE_SUBMISSION.md`](docs/KAGGLE_SUBMISSION.md) contains the concise writeup and final Kaggle checklist.
+- [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md) contains a timed two-minute demo script.
+- [`docs/STUDY_RECRUITMENT.md`](docs/STUDY_RECRUITMENT.md) contains the participant invitation and the single export-return instruction.
+- [`docs/SUBMISSION_LINKS.md`](docs/SUBMISSION_LINKS.md) contains machine-findable publication handoff values without fake URLs in this README.
+
+## Team and license
+
+LaughLoop was built by **Michael Dang**, responsible for product, engineering, model pipeline, evaluation, and submission. The repository is released under the [MIT License](../LICENSE).

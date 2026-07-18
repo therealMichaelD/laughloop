@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">LaughLoop — write for the room</title>
+  <desc id="desc">One premise is compared across an NYC tech meetup and a family dinner, producing different winning joke mechanisms with Gemma.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d3327"/>
+      <stop offset="0.58" stop-color="#124332"/>
+      <stop offset="1" stop-color="#1d6548"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(1060 10) rotate(139) scale(520 430)">
+      <stop offset="0" stop-color="#d8ee78" stop-opacity=".95"/>
+      <stop offset=".42" stop-color="#8ecf7c" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#124332" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#051711" flood-opacity=".34"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#background)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <circle cx="1118" cy="544" r="190" fill="#d8ee78" opacity=".06"/>
+  <circle cx="1120" cy="542" r="116" fill="none" stroke="#d8ee78" stroke-opacity=".13" stroke-width="2"/>
+
+  <g font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <text x="64" y="70" fill="#fffdf8" font-size="27" font-weight="800" letter-spacing="-1">LaughLoop</text>
+    <circle cx="196" cy="63" r="7" fill="#d8ee78"/>
+    <rect x="922" y="39" width="214" height="42" rx="21" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".26"/>
+    <text x="1029" y="65" fill="#eef8ce" font-size="13" font-weight="750" text-anchor="middle" letter-spacing=".6">GEMMA 4 · 26B</text>
+
+    <text x="64" y="151" fill="#d8ee78" font-size="14" font-weight="800" letter-spacing="2">ONE PREMISE · TWO ROOMS</text>
+    <text x="64" y="214" fill="#fffdf8" font-family="Georgia, Times New Roman, serif" font-size="58" font-weight="500" letter-spacing="-2.7">Write for the room.</text>
+    <text x="66" y="254" fill="#d5e0d6" font-size="22">Different audiences reward different comedic turns.</text>
+
+    <rect x="64" y="282" width="1072" height="44" rx="22" fill="#fffdf8" fill-opacity=".1" stroke="#fffdf8" stroke-opacity=".16"/>
+    <text x="87" y="310" fill="#eef8ce" font-size="15" font-weight="700">Premise</text>
+    <text x="168" y="310" fill="#fffdf8" font-size="16">My AI assistant is extremely confident even when it is wrong.</text>
+
+    <g filter="url(#shadow)">
+      <rect x="64" y="350" width="516" height="216" rx="24" fill="#fffdf8"/>
+      <rect x="620" y="350" width="516" height="216" rx="24" fill="#fffdf8"/>
+    </g>
+
+    <circle cx="92" cy="384" r="7" fill="#1d6548"/>
+    <text x="111" y="389" fill="#1d6548" font-size="13" font-weight="800" letter-spacing="1.15">NYC TECH MEETUP</text>
+    <text x="88" y="425" fill="#657069" font-size="13" font-weight="750">WINNING DIRECTION</text>
+    <text x="88" y="459" fill="#17201b" font-family="Georgia, Times New Roman, serif" font-size="22" font-weight="500">“Zero revenue, twelve charts—</text>
+    <text x="88" y="488" fill="#17201b" font-family="Georgia, Times New Roman, serif" font-size="22" font-weight="500">and I’m the one who lacks vision.”</text>
+    <rect x="88" y="515" width="178" height="30" rx="15" fill="#dff3e8"/>
+    <text x="177" y="535" fill="#124332" font-size="12" font-weight="800" text-anchor="middle">ANALOGY · LOW RISK</text>
+    <text x="286" y="535" fill="#657069" font-size="12" font-weight="700">Strong estimated fit</text>
+
+    <circle cx="648" cy="384" r="7" fill="#9ab12f"/>
+    <text x="667" y="389" fill="#5e7019" font-size="13" font-weight="800" letter-spacing="1.15">FAMILY DINNER</text>
+    <text x="644" y="425" fill="#657069" font-size="13" font-weight="750">WINNING DIRECTION</text>
+    <text x="644" y="459" fill="#17201b" font-family="Georgia, Times New Roman, serif" font-size="22" font-weight="500">“It doesn’t recalculate;</text>
+    <text x="644" y="488" fill="#17201b" font-family="Georgia, Times New Roman, serif" font-size="22" font-weight="500">it tells the road to apologize.”</text>
+    <rect x="644" y="515" width="208" height="30" rx="15" fill="#f0f5ce"/>
+    <text x="748" y="535" fill="#526311" font-size="12" font-weight="800" text-anchor="middle">MISDIRECTION · LOW RISK</text>
+    <text x="872" y="535" fill="#657069" font-size="12" font-weight="700">Strong estimated fit</text>
+
+    <path d="M589 452h22m-8-8 8 8-8 8" fill="none" stroke="#d8ee78" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <text x="64" y="606" fill="#b8cdbd" font-size="13" font-weight="650">Distinct directions · blinded audience panel · human-led punch-up</text>
+    <text x="1136" y="606" fill="#eef8ce" font-size="13" font-weight="800" text-anchor="end">HUMOR UNDERSTANDING</text>
+  </g>
+</svg>

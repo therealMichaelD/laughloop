@@ -2,26 +2,29 @@
 
 > A Gemma-powered joke-writing copilot that writes for the room, not for a mythical universal audience.
 
-LaughLoop helps a human turn a premise into material for a specific audience. It generates three genuinely different comedic directions, uses a separate blinded panel call to estimate audience fit and uncertainty, applies one human-selected punch-up, and records real reactions for later evaluation.
+LaughLoop helps a human turn one premise into material for a specific audience. It generates three structurally different comedic directions, uses a separate blinded panel call to estimate audience fit and disagreement, applies one human-selected punch-up, and records real reactions for later evaluation.
 
-![LaughLoop architecture: separate Gemma writer, audience-panel evaluator, and rewriter calls with human feedback](laughloop/public/architecture.svg)
+![LaughLoop product comparison: one premise produces different winning directions for an NYC tech meetup and a family dinner](laughloop/public/product-screenshot.png)
 
-## Why LaughLoop
+[Open the public reviewed demo](https://laughloop-psi.vercel.app/) ·
+[Watch the captioned demo video](https://laughloop-psi.vercel.app/laughloop-demo.webm)
 
-Humor is contextual: a line that works at an NYC tech meetup may fail at a family dinner. Rather than presenting an objective "funniness" score, LaughLoop treats its output as an **estimated audience fit**—an explainable hypothesis a writer can test, edit, or reject.
+## The winning insight
 
-The project is built for the **Humor Understanding** track of the Build with Gemma: Humor Genome NYC hackathon. Its contribution is not merely joke generation; it makes audience context, uncertainty, human choice, and real feedback part of the writing loop.
+Humor is contextual: a line that works at an NYC tech meetup may miss at a family dinner. LaughLoop makes that difference visible by comparing the same premise across two rooms and showing how the winning mechanism, likely fit, and revision advice change.
+
+It is built for the **Humor Understanding** track of the Build with Gemma: Humor Genome NYC hackathon. The contribution is not merely joke generation; audience context, uncertainty, human choice, and real feedback are part of the writing loop.
 
 ## What it does
 
-1. The writer describes a premise and chooses a contextual audience profile.
+1. The writer enters one premise and chooses one or two contextual audience profiles.
 2. Gemma produces exactly three candidates with distinct comedic mechanisms.
 3. A separate Gemma audience-panel call receives only opaque IDs in shuffled order, then explains likely fit, disagreement, and risks.
-4. Deterministic application code ranks candidates by estimated fit.
-5. The human chooses a punch-up operation, receives one constrained rewrite, and can edit it directly.
+4. Deterministic application code ranks candidates by estimated audience fit.
+5. The human compares rooms, chooses a punch-up operation, receives one constrained rewrite, and can edit it directly.
 6. Anonymous browser-local feedback captures what happened and can be exported for evaluation.
 
-The app also supports comparing the same premise across two rooms, so the audience-conditioned thesis is visible in one interaction.
+Audience-fit estimates are product heuristics—not objective funniness scores, calibrated laughter probabilities, or guarantees.
 
 ## Gemma integration
 
@@ -33,7 +36,13 @@ The hosted model is [`gemma-4-26b-a4b-it`](https://ai.google.dev/gemma/docs/core
 | Evaluator | Analyzes anonymized, randomized candidates through contextual audience viewpoints. |
 | Rewriter | Applies one user-selected punch-up while preserving stated constraints. |
 
-Zod validates every model response. A malformed structured response gets at most one repair attempt; the UI preserves the user's existing work when a request cannot complete.
+Zod validates every model response. A malformed structured response gets at most one repair attempt; the interface preserves the user's existing work when a request cannot complete.
+
+## Architecture
+
+![LaughLoop architecture: separate Gemma writer, audience-panel evaluator, and rewriter calls with human feedback](laughloop/public/architecture.svg)
+
+Gemma handles generation, audience-conditioned reasoning, critique, and rewriting. Application code handles validation, blinding, ranking, privacy boundaries, storage, and aggregate analysis. The human remains the author and final judge.
 
 ## Quick start
 
@@ -46,12 +55,15 @@ npm install
 cp .env.example .env.local
 ```
 
-Set the following in `laughloop/.env.local`:
+Configure `laughloop/.env.local`:
 
 ```text
 GEMINI_API_KEY=your_key_here
 GEMMA_MODEL=gemma-4-26b-a4b-it
 DEMO_MODE=false
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+PUBLIC_RATE_LIMIT_MAX=24
+PUBLIC_RATE_LIMIT_WINDOW_MS=600000
 ```
 
 Then run:
@@ -62,7 +74,9 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The API key is server-only; never use a `NEXT_PUBLIC_` prefix or commit `.env.local`.
 
-An approved offline replay can demonstrate its fixed reviewed scenarios without an API key. Unique premises and custom audiences require live model access.
+The reviewed offline replay demonstrates four fixed, human-approved two-room scenarios without an API key. Unique premises and custom audiences require live model access.
+
+Public live model calls are guarded by a server-side fixed-window limit (24 model-backed requests per 10 minutes by default) and safe quota responses. The reviewed replay consumes no model quota and remains the guaranteed demonstration path.
 
 ## Verify the project
 
@@ -73,30 +87,53 @@ npm test
 npm run build
 ```
 
-Maintainers with the ignored private study inputs can additionally run
-`npm run study:validate` and `npm run study:analyze`.
+Maintainers with the ignored private study inputs can additionally run `npm run study:validate` and `npm run study:analyze`.
 
 ## Human evaluation
 
-The `/study` route is a blinded local-first study workflow. It compares the production pipeline's audience-conditioned rank-1 candidate against a fair generic Gemma baseline generated from the same premise without audience context or the full pipeline's ranking and revision information.
+The `/study` route runs a blinded, local-first comparison. Both sides use the same Gemma model and premise; the fair generic baseline omits audience context, structural-diversity requirements, panel ranking, and revision context.
 
-All 18 stimulus pairs and protocol version `1.0` were explicitly approved on July 17, 2026. The public packet is source-free; the source manifest, source key, blinding secret, and labeled review packet remain outside version control. No human-study result is claimed until valid responses are collected; the final results graphic refuses to render before 60 real primary comparisons.
+Protocol version `1.0` and all 18 stimulus pairs were explicitly approved and frozen on July 17, 2026. Ten participants completing six primary comparisons each reaches the 60-comparison target.
 
-## Repository guide
+Current real-data checkpoint: **0 participants and 0 primary comparisons**. No win rate or human-effect claim is reported. The final results graphic refuses to render before 60 valid real primary comparisons exist.
 
-- [`laughloop/README.md`](laughloop/README.md) — detailed app behavior, study commands, settings, safety, and limitations.
+Participants receive one return instruction: **reply to the invitation email with the exported JSON file attached**. The export itself contains no name, email, source label, prompt, model score, IP address, or browser fingerprint.
+
+### Public/private study boundary
+
+The repository publishes the source-free participant packet, protocol, schemas, analysis code, and aggregate-only status. It deliberately excludes the source manifest, source key, blinding secret, source-labeled review packet, stability inputs, raw participant exports, and optional comments. Production assignment fails closed unless the server-only `STUDY_KEY_JSON` value is configured.
+
+## Evidence status
+
+- Frozen corpus: 12 primary baseline trials, six predictor-validation trials, and six predeclared order-stability sets.
+- Evaluator order stability: four of six sets kept the same top choice (66.7%); pairwise-order agreement was 72.2%. The movement is a documented limitation, not hidden.
+- Human collection: 0 participants, 0 primary comparisons at the current checkpoint.
+- Calibration: insufficient data; no calibration layer is loaded.
+- Results: generated only from validated real exports, with sample size shown beside every claim.
+
+See [`laughloop/docs/DAY_3_RESULTS.md`](laughloop/docs/DAY_3_RESULTS.md) for the generated aggregate-only report and [`laughloop/docs/HUMAN_EVALUATION_PROTOCOL.md`](laughloop/docs/HUMAN_EVALUATION_PROTOCOL.md) for the approved protocol.
+
+## Documentation
+
+- [`laughloop/README.md`](laughloop/README.md) — detailed behavior, settings, study commands, and limitations.
 - [`PROJECT_BUILD_GUIDE.md`](PROJECT_BUILD_GUIDE.md) — product rationale, architecture, evaluation design, and hackathon plan.
-- [`laughloop/docs/HUMAN_EVALUATION_PROTOCOL.md`](laughloop/docs/HUMAN_EVALUATION_PROTOCOL.md) — blinded-study protocol.
-- The source-labeled stimulus review packet is intentionally maintained as an ignored private artifact.
+- [`laughloop/docs/KAGGLE_SUBMISSION.md`](laughloop/docs/KAGGLE_SUBMISSION.md) — ready-to-paste writeup and submission checklist.
+- [`laughloop/docs/VIDEO_SCRIPT.md`](laughloop/docs/VIDEO_SCRIPT.md) — timed two-minute demonstration script.
+- [`laughloop/docs/STUDY_RECRUITMENT.md`](laughloop/docs/STUDY_RECRUITMENT.md) — participant invitation and collection procedure.
+- [`laughloop/docs/SUBMISSION_LINKS.md`](laughloop/docs/SUBMISSION_LINKS.md) — machine-findable publication handoff values.
 
 ## Responsible use and limitations
 
 - Audience profiles emphasize venue, relationship, familiarity, tone, and explicit boundaries—not demographic stereotypes.
-- Estimated audience fit is not a universal humor score, calibrated laughter probability, or guarantee.
 - Gemma writes and evaluates in separate roles, but the panel remains a hypothesis generator rather than independent human ground truth.
 - Human reactions remain the authority; feedback stays in the browser unless the user exports it.
-- The planned study is a small convenience sample and cannot support population-level claims about humor preference.
+- The planned convenience sample cannot support population-level claims about humor preference.
+- The reviewed replay is intentionally fixed and disclosed; it is a reliability path, not a claim of live inference.
 
-## Project status
+## Team
 
-The working application, reviewed offline replay, and blinded-study infrastructure are in active development for the July 2026 hackathon submission. Public demo and video links will be added once published.
+**Michael Dang** — product, engineering, model pipeline, evaluation, and submission.
+
+## License
+
+LaughLoop is available under the [MIT License](LICENSE).

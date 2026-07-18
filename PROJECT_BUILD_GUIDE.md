@@ -1,15 +1,16 @@
 # LaughLoop: Complete Hackathon and Build Guide
 
-> Working title: **LaughLoop — A Joke-Writing Copilot That Learns the Room**  
-> Hackathon: **Build with Gemma: Humor Genome NYC**  
-> Recommended track: **Track 2 — Humor Understanding**  
-> Last updated: **July 15, 2026**  
-> Submission deadline listed in the competition brief: **July 19, 2026**  
+> Working title: **LaughLoop — A Joke-Writing Copilot That Learns the Room**<br>
+> Hackathon: **Build with Gemma: Humor Genome NYC**<br>
+> Recommended track: **Track 2 — Humor Understanding**<br>
+> Last updated: **July 18, 2026**<br>
+> Submission deadline listed in the competition brief: **July 19, 2026**<br>
+> Internal submission deadline: **July 19, 2026; do not rely on a contradictory backend close time**<br>
 > Official competition page: <https://www.kaggle.com/competitions/humor-genome-nyc/overview>
 
 ## 1. How to use this document
 
-This is the human-facing source of truth for the hackathon, product concept, system design, implementation plan, evaluation, demo, writeup, and submission process. It is deliberately comprehensive so that two teammates can work independently without making incompatible decisions.
+This is the human-facing source of truth for the hackathon, product concept, system design, implementation plan, evaluation, demo, writeup, and submission process. It is deliberately comprehensive so that parallel workstreams can proceed without making incompatible decisions.
 
 The shorter [`AGENTS.md`](./AGENTS.md) file contains instructions for coding agents working in this repository. It points agents back to this guide but does not duplicate every detail. This separation is intentional:
 
@@ -92,7 +93,7 @@ LaughLoop deliberately combines several of these directions while preserving one
 | Finalists announced | July 23, 2026 |
 | Live showcase and awards in New York City | July 25, 2026 |
 
-Because this document was updated on July 15, the team has approximately four calendar days. The live Kaggle countdown, not this document, is authoritative for the exact closing time.
+Treat July 19 as the internal deadline even if the live Kaggle page exposes a later backend close time. The written timeline and submission brief say July 19, so a complete version must be submitted by then rather than gambling on the discrepancy.
 
 ### 3.3 Submission requirements
 
@@ -524,7 +525,7 @@ Use a single TypeScript application unless the team is substantially faster in P
 | Testing | Vitest plus browser smoke tests | Fast unit and workflow verification |
 | Deployment | A platform the team already knows | Deployment novelty is not judged |
 
-If neither teammate is comfortable with React, use Gradio or Streamlit instead. The product flow and evaluation matter more than the framework. Do not switch stacks after the first vertical slice works.
+If the maintainer is not comfortable with React, use Gradio or Streamlit instead. The product flow and evaluation matter more than the framework. Do not switch stacks after the first vertical slice works.
 
 ### 7.2 Model choice
 
@@ -575,7 +576,7 @@ Human feedback remains local-first. Anonymous participant IDs use `laughloop.par
 
 Validated writer, evaluator, and rewriter responses are cached for the current tab in `sessionStorage` under the `laughloop.session.v1` namespace. Cache keys include the operation, model, prompt version, canonicalized input, and generation settings. Every cache hit is schema-validated, and the interface exposes a force-fresh action. The client deadline is `98` seconds so the server can complete the initial attempt plus its single bounded repair; each provider attempt has a `45`-second timeout.
 
-The offline catalog contains four complete two-audience scenarios with stored candidates, evaluations, and rewrites. `ai-confidence-two-rooms` received human approval on July 16, 2026; the other three remain drafts. Server routes expose only `approved` fixtures. The product calls this path a reviewed offline replay so it is not confused with the live playground, where users can enter unique premises and custom rooms. `DEMO_MODE=false` is the documented default, and draft fixtures cannot silently enter a public replay.
+The offline catalog contains four complete two-audience scenarios with stored candidates, evaluations, and rewrites. All four received human content, safety, and cache-completeness approval by July 17, 2026. Server routes expose only `approved` fixtures, reject modified candidates, and accept only the cached rewrite operation paired with the selected fixture. The product calls this path a reviewed offline replay so it is not confused with the live playground, where users can enter unique premises and custom rooms. `DEMO_MODE=false` is the documented default, and any future draft fixture cannot silently enter a public replay.
 
 ### 7.2.3 Current Day 3 implementation decisions
 
@@ -583,7 +584,7 @@ Day 3 keeps Next.js, the three-call product pipeline, and `gemma-4-26b-a4b-it` u
 
 The study version is `laughloop-day3-v1` with protocol version `1.0`. The generated canonical manifest contains 12 primary trials across 12 premises and all four presets, six predictor-validation trials, and six predeclared order-stability candidate sets. Production writer/evaluator calls selected every LaughLoop rank-1 candidate; the generic side was generated independently. The owner explicitly approved and froze all 18 trials for participant testing on July 17, 2026. The published participant packet is blinded and source-free. A private keyed projection generates its opaque IDs and frozen candidate order so the public generator cannot reconstruct source labels. The canonical manifest, source key, blinding secret, source-labeled review packet, stability plan, and checkpoint remain Git-ignored.
 
-The owner explicitly approved human-evaluation protocol version `1.0` on July 17, 2026. The production and synthetic participant flows then passed browser verification from assignment through completion; local test state was reset, the synthetic export was correctly segregated, and `data/study/raw/` remained untouched. Real collection remains gated on confirmed instructions for returning anonymous exports and recruitment.
+The owner explicitly approved human-evaluation protocol version `1.0` on July 17, 2026. The production and synthetic participant flows then passed browser verification from assignment through completion; local test state was reset, the synthetic export was correctly segregated, and `data/study/raw/` remained untouched. The single return instruction is frozen: each participant replies to the invitation email with the exported JSON attached. Real collection remains gated only on the public study URL and recruitment.
 
 Rejected draft pairs are regenerated selectively with `npm run study:replace -- --trial=<id>`. The command reuses the production writer/evaluator and fair generic-baseline paths, preserves canonical trial and candidate IDs, refuses approved manifests or reviewed trials, resets replacements to draft, and republishes only source-free artifacts allowed by the manifest gate.
 
@@ -591,9 +592,15 @@ The `/study` route uses a server-only assignment endpoint so comparison kind and
 
 Raw participant exports belong in `laughloop/data/study/raw/`, are Git-ignored, and remain unpublished even when anonymous. The importer validates study version and candidate membership, excludes synthetic previews, deduplicates by participant/trial and response ID, and never prints optional comments. Aggregate output reports counts, ties, LaughLoop win rate excluding ties, paired rating difference, originality, panel-order agreement, per-audience counts, exclusions, and participant-level sensitivity.
 
-Order stability uses six frozen sets and two predeclared permutations per set. A checkpoint file preserves every valid evaluator call so provider retries rerun only missing permutations; production API requests cannot specify order. Calibration requires at least 60 comparable scored ratings across three audiences and four premises, uses a premise-grouped held-out split, and is accepted only if a simple interpretable mapping materially improves held-out error. Product scoring does not change automatically.
+Order stability uses six frozen sets and two predeclared permutations per set. The completed experiment kept the same top choice in four of six sets (66.7%) and produced 72.2% pairwise-order agreement, so order sensitivity remains an explicit limitation. A checkpoint file preserves every valid evaluator call so provider retries rerun only missing permutations; production API requests cannot specify order. Calibration requires at least 60 comparable scored ratings across three audiences and four premises, uses a premise-grouped held-out split, and is accepted only if a simple interpretable mapping materially improves held-out error. Product scoring does not change automatically.
 
 Day 3 artifacts live under `laughloop/data/study/`, `laughloop/docs/`, and `laughloop/public/`. `public/architecture.svg` is judge-ready. `public/results.svg` is generated only from aggregate real data and refuses to exist below 60 valid primary comparisons; synthetic layout previews are visibly watermarked and excluded before submission.
+
+### 7.2.4 Current submission reliability decisions
+
+Public live writer, evaluator, and rewriter requests share a fixed-window, hashed-client limiter with a default allowance of 24 model-backed requests per 10 minutes. The allowance and window are configurable through `PUBLIC_RATE_LIMIT_MAX` and `PUBLIC_RATE_LIMIT_WINDOW_MS`. Reviewed offline replay requests bypass the limiter because they never consume model quota. The limiter is intentionally dependency-free and per server instance, which is a basic abuse control rather than a globally strict quota; a shared rate-limit store is a post-hackathon hardening step.
+
+Public-limit and upstream-provider quota responses use distinct safe 429 error codes, include `Retry-After` where available, and never return provider traces. Global response headers enforce a restrictive content policy, deny framing and sensitive browser permissions, and disable API caching. A Playwright golden-flow test runs with `DEMO_MODE=true` and covers both room results, the targeted rewrite, local feedback, refresh persistence, and the reviewed replay without making a live model call.
 
 ### 7.3 Why fine-tuning is not the MVP
 
@@ -1189,7 +1196,7 @@ Make one premise travel through generation, evaluation, and rendering in the bro
 
 #### Exit criteria
 
-- A teammate can clone the repository, add a key, and run the app.
+- A fresh clone can accept a key and run the app.
 - The browser displays three structurally distinct candidates.
 - A separate evaluation request returns valid structured data.
 - No API key reaches the browser bundle.
@@ -1300,9 +1307,11 @@ Do not use deadline day for a model migration, framework rewrite, or ambitious f
 
 ---
 
-## 13. Team responsibilities
+## 13. Maintainer responsibilities
 
-### Teammate A: model and system owner
+**Michael Dang** is the repository's current solo builder and owns product, engineering, model integration, evaluation, and submission.
+
+### Model and system workstream
 
 - Gemma client and API endpoints
 - Prompt design and versioning
@@ -1312,7 +1321,7 @@ Do not use deadline day for a model migration, framework rewrite, or ambitious f
 - Evaluation analysis
 - Technical architecture documentation
 
-### Teammate B: experience and submission owner
+### Experience and submission workstream
 
 - Interface and visual polish
 - Audience presets and copy
@@ -1321,16 +1330,7 @@ Do not use deadline day for a model migration, framework rewrite, or ambitious f
 - Deployment
 - README, screenshots, video editing, and Kaggle writeup
 
-### Shared responsibilities
-
-- Review generated jokes for quality and safety
-- Define golden scenarios
-- Run user tests
-- Rehearse the demonstration
-- Make scope decisions
-- Verify the final submission
-
-Use a short check-in at the beginning and end of each work block. Record decisions in this document or the repository instead of relying on chat memory.
+Cross-check generated jokes for quality and safety, rehearse the demonstration, and verify the final submission after each workstream is complete. Record decisions in this document or the repository instead of relying on chat memory.
 
 ---
 

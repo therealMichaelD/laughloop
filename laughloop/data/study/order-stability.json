@@ -1,17 +1,67 @@
 {
   "schemaVersion": 1,
   "studyVersion": "laughloop-day3-v1",
-  "generatedAt": "2026-07-16T22:00:00.000Z",
-  "status": "not_run",
+  "generatedAt": "2026-07-18T03:47:03.843Z",
+  "status": "complete",
   "plannedSets": 6,
-  "completedSets": 0,
-  "evaluatedSets": 0,
-  "topChoiceMatches": 0,
-  "topChoiceAgreementRate": null,
-  "pairwiseOrderAgreementRate": null,
-  "unstableTopChoices": 0,
-  "sets": [],
+  "completedSets": 6,
+  "evaluatedSets": 6,
+  "topChoiceMatches": 4,
+  "topChoiceAgreementRate": 0.6666666666666666,
+  "pairwiseOrderAgreementRate": 0.7222222222222222,
+  "unstableTopChoices": 2,
+  "sets": [
+    {
+      "setId": "stability-ai-confidence",
+      "topChoiceMatch": true,
+      "pairwiseAgreements": 3,
+      "pairwiseComparisons": 3,
+      "maximumScoreMovement": 7,
+      "confidenceLabelChanges": 1
+    },
+    {
+      "setId": "stability-video-silence",
+      "topChoiceMatch": false,
+      "pairwiseAgreements": 1,
+      "pairwiseComparisons": 3,
+      "maximumScoreMovement": 28,
+      "confidenceLabelChanges": 0
+    },
+    {
+      "setId": "stability-self-checkout",
+      "topChoiceMatch": true,
+      "pairwiseAgreements": 3,
+      "pairwiseComparisons": 3,
+      "maximumScoreMovement": 9,
+      "confidenceLabelChanges": 0
+    },
+    {
+      "setId": "stability-group-chat",
+      "topChoiceMatch": true,
+      "pairwiseAgreements": 3,
+      "pairwiseComparisons": 3,
+      "maximumScoreMovement": 21,
+      "confidenceLabelChanges": 0
+    },
+    {
+      "setId": "stability-delivery-fees",
+      "topChoiceMatch": true,
+      "pairwiseAgreements": 2,
+      "pairwiseComparisons": 3,
+      "maximumScoreMovement": 15,
+      "confidenceLabelChanges": 0
+    },
+    {
+      "setId": "stability-smart-home",
+      "topChoiceMatch": false,
+      "pairwiseAgreements": 1,
+      "pairwiseComparisons": 3,
+      "maximumScoreMovement": 16,
+      "confidenceLabelChanges": 2
+    }
+  ],
   "notes": [
-    "The live permutation experiment is pending a frozen, human-approved study manifest."
+    "Every predeclared set used two permutations, fresh opaque IDs, unchanged candidate text, and production scoring.",
+    "Checkpointed valid calls are reused so reruns execute only missing permutations after a provider failure."
   ]
 }

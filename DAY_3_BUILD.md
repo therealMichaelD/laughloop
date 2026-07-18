@@ -5,7 +5,7 @@
 > Recommended track: **Humor Understanding**
 > Day 3 focus: **testing and evidence**
 > Intended working date: **July 17, 2026**
-> Repository root: `/Users/michaeldang/Documents/Ai joke creator + predictor`
+> Repository root: this repository's top-level directory
 > Application directory: `laughloop/`
 
 ## 1. Purpose of this document

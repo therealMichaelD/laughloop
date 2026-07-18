@@ -2,7 +2,7 @@
 
 > Status: **Study not started**
 > Study version: `laughloop-day3-v1`
-> Generated: 2026-07-18T03:01:04.504Z
+> Generated: 2026-07-18T04:02:02.799Z
 
 ## Feature freeze
 
@@ -47,10 +47,10 @@ Small per-audience groups are exploratory.
 
 ## Evaluator order stability
 
-- Evaluated candidate sets: **0**
-- Matching top choices: **0**
-- Top-choice agreement: **Not available**
-- Pairwise-order agreement: **Not available**
+- Evaluated candidate sets: **6**
+- Matching top choices: **4**
+- Top-choice agreement: **66.7%**
+- Pairwise-order agreement: **72.2%**
 
 ## Calibration decision
 

@@ -1,16 +1,11 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
-import type { ZodType } from "zod";
+import { useEffect, useRef, useState } from "react";
 
-import { AudienceSelector } from "@/components/AudienceSelector";
-import { ComparisonView } from "@/components/ComparisonView";
-import { DemoModeBanner } from "@/components/DemoModeBanner";
-import { FeedbackForm } from "@/components/FeedbackForm";
-import { PunchUpControls } from "@/components/PunchUpControls";
-import { RewriteComparison } from "@/components/RewriteComparison";
-import { RunResult } from "@/components/RunResult";
-import { StatusNotice } from "@/components/StatusNotice";
+import { ProductStepper } from "@/components/ProductStepper";
+import { SignatureSetup } from "@/components/SignatureSetup";
+import type { StudyEvidenceStatus } from "@/components/StudyEvidenceCard";
+import { WorkflowResults } from "@/components/WorkflowResults";
 import {
   EXAMPLE_PREMISE,
   resolveAudience,
@@ -29,7 +24,16 @@ import {
   readSessionCache,
   writeSessionCache,
 } from "@/lib/client/session-cache";
+import { reviewedReplayOperation } from "@/lib/client/presentation";
 import { PIPELINE_SETTINGS, PROMPT_VERSIONS } from "@/lib/pipeline-config";
+import {
+  postJson,
+  responseSource,
+  sameAudience,
+  type BusyState,
+  type RewriteState,
+  type WorkspaceSnapshot,
+} from "@/lib/client/workflow";
 import {
   EvaluateResponseSchema,
   GenerateRequestSchema,
@@ -38,12 +42,9 @@ import {
   RewriteResponseSchema,
   type AudienceProfile,
   type AudienceSelection,
-  type EvaluateResponse,
-  type GenerateResponse,
   type HumanFeedbackRecord,
   type RequestMode,
   type RewriteOperation,
-  type RewriteResult,
 } from "@/lib/schemas";
 import {
   canCompareRuns,
@@ -53,11 +54,7 @@ import {
   type AudienceRun,
   type RunPair,
   type RunSlot,
-  type RunSource,
 } from "@/lib/run";
-
-// One initial model response plus the single allowed structured-output repair.
-const REQUEST_TIMEOUT_MS = 98_000;
 
 export type GoldenCaseCatalogItem = {
   id: string;
@@ -70,95 +67,14 @@ type LaughLoopClientProps = {
   model: string;
   initialMode: RequestMode;
   goldenCases: GoldenCaseCatalogItem[];
+  studyEvidence: StudyEvidenceStatus;
 };
-
-type BusyState = { slot: RunSlot; stage: "generating" | "evaluating" | "rewriting" };
-
-type RewriteState = {
-  slot: RunSlot;
-  candidateId: string;
-  operation: RewriteOperation;
-  status: "loading" | "ready" | "error";
-  result?: RewriteResult;
-  editedText?: string;
-  source?: RunSource;
-  error?: string;
-};
-
-class RequestError extends Error {}
-
-async function postJson<T>(
-  path: string,
-  body: unknown,
-  schema: ZodType<T>,
-) {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    const payload: unknown = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      const message =
-        payload &&
-        typeof payload === "object" &&
-        "error" in payload &&
-        payload.error &&
-        typeof payload.error === "object" &&
-        "message" in payload.error &&
-        typeof payload.error.message === "string"
-          ? payload.error.message
-          : "The request could not be completed.";
-      throw new RequestError(message);
-    }
-
-    const parsed = schema.safeParse(payload);
-    if (!parsed.success) {
-      throw new RequestError(
-        "The server returned an invalid response. Your existing work is still here.",
-      );
-    }
-    return parsed.data;
-  } catch (error) {
-    if (error instanceof RequestError) throw error;
-    if (error instanceof DOMException && error.name === "AbortError") {
-      throw new RequestError(
-        "The request timed out. Your premise and existing results are still here.",
-      );
-    }
-    throw new RequestError(
-      "Could not reach the LaughLoop server. Check that it is running and try again.",
-    );
-  } finally {
-    window.clearTimeout(timeout);
-  }
-}
-
-function responseSource(
-  source: GenerateResponse["source"] | EvaluateResponse["source"],
-  fromCache: boolean,
-): RunSource {
-  return fromCache
-    ? "session_cache"
-    : source === "golden_demo"
-      ? "golden_demo"
-      : "live";
-}
-
-function sameAudience(left: AudienceProfile, right: AudienceProfile) {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
 
 export function LaughLoopClient({
   model,
   initialMode,
   goldenCases,
+  studyEvidence,
 }: LaughLoopClientProps) {
   const usableInitialMode =
     initialMode === "demo" && goldenCases.length === 0 ? "live" : initialMode;
@@ -195,10 +111,10 @@ export function LaughLoopClient({
   const [selectedDemoCaseId, setSelectedDemoCaseId] = useState(
     goldenCases[0]?.id ?? "",
   );
+  const liveWorkspace = useRef<WorkspaceSnapshot | undefined>(undefined);
 
   const isBusy = Boolean(busy);
-  const activeSelection = primarySelection;
-  const activeAudience = resolveAudience(activeSelection);
+  const comparisonAudience = resolveAudience(comparisonSelection);
 
   useEffect(() => {
     try {
@@ -211,6 +127,55 @@ export function LaughLoopClient({
       );
     }
   }, []);
+
+  function captureWorkspace(): WorkspaceSnapshot {
+    return {
+      premise,
+      primarySelection,
+      comparisonSelection,
+      runs,
+      generationErrors,
+      comparisonOpen,
+      selectedCandidates,
+      rewriteTargetSlot,
+      rewriteState,
+    };
+  }
+
+  function restoreWorkspace(workspace: WorkspaceSnapshot) {
+    setPremise(workspace.premise);
+    setPrimarySelection(workspace.primarySelection);
+    setComparisonSelection(workspace.comparisonSelection);
+    setRuns(workspace.runs);
+    setGenerationErrors(workspace.generationErrors);
+    setComparisonOpen(workspace.comparisonOpen);
+    setSelectedCandidates(workspace.selectedCandidates);
+    setRewriteTargetSlot(workspace.rewriteTargetSlot);
+    setRewriteState(workspace.rewriteState);
+  }
+
+  function clearWorkspace() {
+    setRuns({});
+    setGenerationErrors({});
+    setComparisonOpen(false);
+    setSelectedCandidates({});
+    setRewriteTargetSlot("primary");
+    setRewriteState(undefined);
+  }
+
+  function scrollToSection(id: string) {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const prefersReducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        document.getElementById(id)?.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    });
+  }
 
   function setRun(slot: RunSlot, run: AudienceRun | undefined) {
     setRuns((current) => replaceRun(current, slot, run));
@@ -243,8 +208,9 @@ export function LaughLoopClient({
   async function runEvaluation(
     slot: RunSlot,
     run: AudienceRun,
-    options?: { forceFresh?: boolean },
+    options?: { forceFresh?: boolean; requestMode?: RequestMode },
   ) {
+    const requestMode = options?.requestMode ?? mode;
     setBusy({ slot, stage: "evaluating" });
     setRun(slot, {
       ...run,
@@ -252,7 +218,7 @@ export function LaughLoopClient({
       evaluationError: undefined,
     });
     const key = evaluatorCacheKey(run);
-    const mayReadCache = mode === "live" && !options?.forceFresh;
+    const mayReadCache = requestMode === "live" && !options?.forceFresh;
     const cached = mayReadCache
       ? readSessionCache(window.sessionStorage, key, EvaluateResponseSchema)
       : undefined;
@@ -265,12 +231,12 @@ export function LaughLoopClient({
           {
             premise: run.premise,
             audience: run.selection,
-            mode,
+            mode: requestMode,
             candidates: run.candidates,
           },
           EvaluateResponseSchema,
         ));
-      if (!cached && mode === "live") {
+      if (!cached && requestMode === "live") {
         writeSessionCache(window.sessionStorage, key, response);
       }
       const next: AudienceRun = {
@@ -289,10 +255,14 @@ export function LaughLoopClient({
       if (winner) {
         setSelectedCandidates((current) => ({
           ...current,
-          [slot]: current[slot] ?? winner.candidate.id,
+          [slot]: run.candidates.some(({ id }) => id === current[slot])
+            ? current[slot]
+            : winner.candidate.id,
         }));
-        if (slot === "primary") setRewriteTargetSlot("primary");
+        setRewriteTargetSlot(slot);
+        if (slot === "comparison") setRewriteState(undefined);
       }
+      return next;
     } catch (error) {
       setRun(slot, {
         ...run,
@@ -303,6 +273,7 @@ export function LaughLoopClient({
             ? error.message
             : "The blinded ranking could not be completed.",
       });
+      return undefined;
     } finally {
       setBusy(undefined);
     }
@@ -311,10 +282,17 @@ export function LaughLoopClient({
   async function runGeneration(
     slot: RunSlot,
     selection: AudienceSelection,
-    options?: { forceFresh?: boolean },
+    options?: {
+      forceFresh?: boolean;
+      requestMode?: RequestMode;
+      premiseOverride?: string;
+      primaryRun?: AudienceRun;
+    },
   ) {
+    const requestMode = options?.requestMode ?? mode;
     const audienceValid =
-      slot === "primary" ? primaryAudienceValid : comparisonAudienceValid;
+      selection.kind === "preset" ||
+      (slot === "primary" ? primaryAudienceValid : comparisonAudienceValid);
     if (!audienceValid) {
       setGenerationErrors((current) => ({
         ...current,
@@ -322,14 +300,16 @@ export function LaughLoopClient({
       }));
       return;
     }
+    const comparisonPrimary = options?.primaryRun ?? runs.primary;
     const runPremise =
-      slot === "comparison" && runs.primary
-        ? runs.primary.premise
-        : premise.trim();
+      options?.premiseOverride?.trim() ??
+      (slot === "comparison" && comparisonPrimary
+        ? comparisonPrimary.premise
+        : premise.trim());
     const request = GenerateRequestSchema.safeParse({
       premise: runPremise,
       audience: selection,
-      mode,
+      mode: requestMode,
     });
     if (!request.success) {
       setGenerationErrors((current) => ({
@@ -342,8 +322,8 @@ export function LaughLoopClient({
     const audience = resolveAudience(selection);
     if (
       slot === "comparison" &&
-      runs.primary &&
-      sameAudience(runs.primary.audience, audience)
+      comparisonPrimary &&
+      sameAudience(comparisonPrimary.audience, audience)
     ) {
       setGenerationErrors((current) => ({
         ...current,
@@ -356,7 +336,7 @@ export function LaughLoopClient({
     setBusy({ slot, stage: "generating" });
     setGenerationErrors((current) => ({ ...current, [slot]: undefined }));
     const key = writerCacheKey(runPremise, audience);
-    const mayReadCache = mode === "live" && !options?.forceFresh;
+    const mayReadCache = requestMode === "live" && !options?.forceFresh;
     const cached = mayReadCache
       ? readSessionCache(window.sessionStorage, key, GenerateResponseSchema)
       : undefined;
@@ -369,7 +349,7 @@ export function LaughLoopClient({
           request.data,
           GenerateResponseSchema,
         ));
-      if (!cached && mode === "live") {
+      if (!cached && requestMode === "live") {
         writeSessionCache(window.sessionStorage, key, response);
       }
       const run: AudienceRun = {
@@ -404,10 +384,16 @@ export function LaughLoopClient({
           }
         }
       } else {
-        setRun(slot, run);
+        setRuns((current) => ({
+          primary: current.primary ?? options?.primaryRun,
+          comparison: run,
+        }));
       }
       setBusy(undefined);
-      await runEvaluation(slot, run, options);
+      return await runEvaluation(slot, run, {
+        forceFresh: options?.forceFresh,
+        requestMode,
+      });
     } catch (error) {
       setGenerationErrors((current) => ({
         ...current,
@@ -417,12 +403,46 @@ export function LaughLoopClient({
             : "The jokes could not be generated.",
       }));
       setBusy(undefined);
+      return undefined;
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void runGeneration("primary", primarySelection);
+  async function runTwoRooms(options?: {
+    requestMode?: RequestMode;
+    premiseOverride?: string;
+    primarySelection?: AudienceSelection;
+    comparisonSelection?: AudienceSelection;
+  }) {
+    const requestMode = options?.requestMode ?? mode;
+    const roomA = options?.primarySelection ?? primarySelection;
+    const roomB = options?.comparisonSelection ?? comparisonSelection;
+    if (sameAudience(resolveAudience(roomA), resolveAudience(roomB))) {
+      setGenerationErrors((current) => ({
+        ...current,
+        comparison: "Choose two genuinely different rooms for the comparison.",
+      }));
+      return;
+    }
+
+    setComparisonOpen(true);
+    setSelectedCandidates({});
+    setRewriteTargetSlot("primary");
+    setRewriteState(undefined);
+    const primaryRun = await runGeneration("primary", roomA, {
+      requestMode,
+      premiseOverride: options?.premiseOverride,
+    });
+    if (!primaryRun) {
+      setComparisonOpen(false);
+      return;
+    }
+
+    const comparisonRun = await runGeneration("comparison", roomB, {
+      requestMode,
+      premiseOverride: primaryRun.premise,
+      primaryRun,
+    });
+    if (comparisonRun) scrollToSection("comparison");
   }
 
   function selectCandidate(slot: RunSlot, candidateId: string) {
@@ -434,6 +454,7 @@ export function LaughLoopClient({
     ) {
       setRewriteState(undefined);
     }
+    scrollToSection("punch-up");
   }
 
   async function requestRewrite(input: {
@@ -448,6 +469,21 @@ export function LaughLoopClient({
       ({ candidateId: id }) => id === candidateId,
     );
     if (!run || !candidate || !evaluation) return;
+    if (
+      mode === "demo" &&
+      (evaluation.finalRank !== 1 ||
+        input.operation !== reviewedReplayOperation(evaluation))
+    ) {
+      setRewriteState({
+        slot: rewriteTargetSlot,
+        candidateId: candidate.id,
+        operation: input.operation,
+        status: "error",
+        error:
+          "Reviewed replay can only apply the cached winner operation. Return to live mode for other punch-ups.",
+      });
+      return;
+    }
 
     const key = buildSessionCacheKey({
       operation: "rewriter",
@@ -515,6 +551,7 @@ export function LaughLoopClient({
             ? "golden_demo"
             : "live",
       });
+      scrollToSection("rewrite");
     } catch (error) {
       setRewriteState((current) => ({
         slot: rewriteTargetSlot,
@@ -545,37 +582,68 @@ export function LaughLoopClient({
     setComparisonSelection(
       selectionForAudience(goldenCase.audiences[1].audience),
     );
-    setComparisonOpen(false);
+    clearWorkspace();
+  }
+
+  async function runSignatureDemo(caseId = selectedDemoCaseId) {
+    const goldenCase =
+      goldenCases.find(({ id }) => id === caseId) ?? goldenCases[0];
+    if (!goldenCase) return;
+    if (mode === "live" && !liveWorkspace.current) {
+      liveWorkspace.current = captureWorkspace();
+    }
+
+    const roomA = selectionForAudience(goldenCase.audiences[0].audience);
+    const roomB = selectionForAudience(goldenCase.audiences[1].audience);
+    setMode("demo");
+    setSelectedDemoCaseId(goldenCase.id);
+    setPremise(goldenCase.premise);
+    setPrimarySelection(roomA);
+    setComparisonSelection(roomB);
+    clearWorkspace();
+    await runTwoRooms({
+      requestMode: "demo",
+      premiseOverride: goldenCase.premise,
+      primarySelection: roomA,
+      comparisonSelection: roomB,
+    });
   }
 
   function changeMode(nextMode: RequestMode) {
-    setMode(nextMode);
     if (nextMode === "demo") {
-      const first = goldenCases[0];
-      if (first) loadDemoCase(first.id);
+      void runSignatureDemo();
+      return;
+    }
+
+    setMode("live");
+    const savedWorkspace = liveWorkspace.current;
+    liveWorkspace.current = undefined;
+    if (savedWorkspace) {
+      restoreWorkspace(savedWorkspace);
+    } else {
+      clearWorkspace();
     }
   }
 
-  const rewriteRun = runs[rewriteTargetSlot];
-  const rewriteCandidateId = selectedCandidates[rewriteTargetSlot];
-  const rewriteCandidate = rewriteRun?.candidates.find(
-    ({ id }) => id === rewriteCandidateId,
-  );
-  const rewriteEvaluation = rewriteRun?.evaluations.find(
-    ({ candidateId }) => candidateId === rewriteCandidateId,
-  );
-  const visibleRewrite =
-    rewriteState?.candidateId === rewriteCandidate?.id && rewriteState?.result
-      ? rewriteState
-      : undefined;
   const primaryRun = runs.primary;
-  const comparisonRun = runs.comparison;
-  const comparableRuns =
-    primaryRun &&
-    comparisonRun &&
-    canCompareRuns(primaryRun, comparisonRun)
-      ? { primary: primaryRun, comparison: comparisonRun }
-      : undefined;
+  const selectedRewriteCandidateId = selectedCandidates[rewriteTargetSlot];
+  const hasVisibleRewrite = Boolean(
+    rewriteState?.result &&
+      rewriteState.candidateId === selectedRewriteCandidateId,
+  );
+  const currentStep = hasVisibleRewrite
+    ? "feedback"
+    : canCompareRuns(primaryRun, runs.comparison)
+      ? "punch-up"
+      : primaryRun?.status === "ready" &&
+          !comparisonOpen &&
+          selectedCandidates.primary
+        ? "punch-up"
+        : primaryRun?.status === "ready"
+          ? "compare"
+          : primaryRun
+            ? "read-room"
+            : "write";
 
   function saveFeedback(record: HumanFeedbackRecord) {
     const parsed = HumanFeedbackRecordSchema.safeParse(record);
@@ -613,315 +681,90 @@ export function LaughLoopClient({
 
   return (
     <main>
-      <section className="hero-shell">
-        <header className="site-header">
-          <a className="wordmark" href="#top" aria-label="LaughLoop home">
-            <span aria-hidden="true">↻</span> LaughLoop
-          </a>
-          <div className="header-actions">
-            <a className="header-link" href="/study">Human study</a>
-            <span className="model-badge">Gemma 4 · 3 calls</span>
-          </div>
-        </header>
+      <SignatureSetup
+        mode={mode}
+        premise={premise}
+        primarySelection={primarySelection}
+        comparisonSelection={comparisonSelection}
+        goldenCases={goldenCases}
+        selectedDemoCaseId={selectedDemoCaseId}
+        isBusy={isBusy}
+        busySlot={busy?.slot}
+        onModeChange={changeMode}
+        onDemoCaseChange={loadDemoCase}
+        onPremiseChange={setPremise}
+        onPrimarySelectionChange={(selection) => {
+          setPrimarySelection(selection);
+          setGenerationErrors((current) => ({
+            ...current,
+            primary: undefined,
+          }));
+        }}
+        onComparisonSelectionChange={(selection) => {
+          setComparisonSelection(selection);
+          setGenerationErrors((current) => ({
+            ...current,
+            comparison: undefined,
+          }));
+        }}
+        onPrimaryValidityChange={setPrimaryAudienceValid}
+        onComparisonValidityChange={setComparisonAudienceValid}
+        onRoomAOnly={() =>
+          void runGeneration("primary", primarySelection)
+        }
+        onCompare={() => void runTwoRooms()}
+      />
 
-        <div className="hero-copy" id="top">
-          <p className="eyebrow">A joke-writing copilot that learns the room</p>
-          <h1>One premise. Different rooms. Human final cut.</h1>
-          <p className="lede">
-            Gemma writes three structural directions, a separate blinded panel
-            estimates room fit, and one targeted rewrite stays under your control.
-          </p>
-        </div>
+      <ProductStepper current={currentStep} />
 
-        <DemoModeBanner
-          mode={mode}
-          approvedCaseCount={goldenCases.length}
-          onModeChange={changeMode}
-        />
-
-        {mode === "demo" ? (
-          <label className="demo-case-picker" htmlFor="demo-case">
-            <span className="field-label">Reviewed offline scenario</span>
-            <select
-              id="demo-case"
-              value={selectedDemoCaseId}
-              onChange={(event) => loadDemoCase(event.target.value)}
-            >
-              {goldenCases.map((goldenCase) => (
-                <option key={goldenCase.id} value={goldenCase.id}>
-                  {goldenCase.premise}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
-        <form className="premise-panel" onSubmit={handleSubmit}>
-          <div className="audience-strip">
-            <div>
-              <span className="field-label">Room A</span>
-              <strong>{activeAudience.name}</strong>
-            </div>
-            <p>
-              {activeAudience.relationship} · {activeAudience.tonePreferences.join(" / ")} · {activeAudience.edgeTolerance} edge
-            </p>
-          </div>
-
-          <div className="form-body">
-            <AudienceSelector
-              idPrefix="primary"
-              selection={primarySelection}
-              onChange={(selection) => {
-                setPrimarySelection(selection);
-                setGenerationErrors((current) => ({
-                  ...current,
-                  primary: undefined,
-                }));
-              }}
-              onValidityChange={setPrimaryAudienceValid}
-              disabled={isBusy || mode === "demo"}
-            />
-
-            <label className="premise-label" htmlFor="premise">
-              <span className="field-label">Your premise</span>
-              <textarea
-                id="premise"
-                name="premise"
-                value={premise}
-                onChange={(event) => setPremise(event.target.value)}
-                maxLength={800}
-                minLength={3}
-                rows={4}
-                required
-                readOnly={mode === "demo"}
-                aria-describedby="premise-help"
-              />
-            </label>
-          </div>
-          <div className="form-footer">
-            <p id="premise-help">
-              {mode === "demo"
-                ? "Exact reviewed input; no model API will be called."
-                : `An observation, topic, or rough setup. ${premise.length}/800`}
-            </p>
-            <button className="primary-button" type="submit" disabled={isBusy}>
-              {busy?.slot === "primary" && busy.stage === "generating"
-                ? "Writing three directions…"
-                : busy?.slot === "primary" && busy.stage === "evaluating"
-                  ? "Reading Room A…"
-                  : "Generate & rank Room A"}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <div className="results-shell" aria-live="polite" aria-busy={isBusy}>
-        {storageNotice ? (
-          <StatusNotice tone="error" title="Local storage notice">
-            <p>{storageNotice}</p>
-          </StatusNotice>
-        ) : null}
-
-        {busy?.stage === "generating" ? (
-          <StatusNotice tone="info" title={`Gemma is writing ${busy.slot === "primary" ? "Room A" : "Room B"}`}>
-            <p>
-              Existing completed work remains visible until the new generation
-              succeeds.
-            </p>
-          </StatusNotice>
-        ) : null}
-
-        {generationErrors.primary ? (
-          <StatusNotice tone="error" title="Room A generation stopped safely">
-            <p>{generationErrors.primary}</p>
-            <button
-              className="secondary-button"
-              type="button"
-              disabled={isBusy}
-              onClick={() => void runGeneration("primary", primarySelection)}
-            >
-              Retry generation
-            </button>
-          </StatusNotice>
-        ) : null}
-
-        {runs.primary ? (
-          <RunResult
-            run={runs.primary}
-            label="Room A"
-            selectedCandidateId={selectedCandidates.primary}
-            onSelectCandidate={(candidateId) =>
-              selectCandidate("primary", candidateId)
-            }
-            onRetryEvaluation={() =>
-              runs.primary && void runEvaluation("primary", runs.primary)
-            }
-            onForceFresh={() =>
-              void runGeneration("primary", runs.primary!.selection, {
-                forceFresh: true,
-              })
-            }
-            busy={isBusy}
-          />
-        ) : null}
-
-        {runs.primary?.status === "ready" && !comparisonOpen ? (
-          <div className="compare-entry">
-            <div>
-              <p className="eyebrow">Make the thesis visible</p>
-              <h2>Keep this premise. Change only the room.</h2>
-            </div>
-            <button
-              className="primary-button"
-              type="button"
-              onClick={() => setComparisonOpen(true)}
-            >
-              Compare another room
-            </button>
-          </div>
-        ) : null}
-
-        {comparisonOpen && runs.primary ? (
-          <section className="comparison-setup" aria-labelledby="room-b-title">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">Room B</p>
-                <h2 id="room-b-title">Same premise, new context</h2>
-              </div>
-              <p>The premise is locked to Room A for a fair comparison.</p>
-            </div>
-            <blockquote>{runs.primary.premise}</blockquote>
-            <AudienceSelector
-              idPrefix="comparison"
-              selection={comparisonSelection}
-              onChange={(selection) => {
-                setComparisonSelection(selection);
-                setGenerationErrors((current) => ({
-                  ...current,
-                  comparison: undefined,
-                }));
-              }}
-              onValidityChange={setComparisonAudienceValid}
-              disabled={isBusy || mode === "demo"}
-            />
-            {generationErrors.comparison ? (
-              <div className="inline-error" role="alert">
-                {generationErrors.comparison}
-              </div>
-            ) : null}
-            <div className="comparison-actions">
-              <button
-                className="primary-button"
-                type="button"
-                disabled={isBusy}
-                onClick={() =>
-                  void runGeneration("comparison", comparisonSelection)
-                }
-              >
-                {busy?.slot === "comparison" && busy.stage === "generating"
-                  ? "Writing Room B…"
-                  : busy?.slot === "comparison" && busy.stage === "evaluating"
-                    ? "Reading Room B…"
-                    : "Generate & rank Room B"}
-              </button>
-              <button
-                className="text-button"
-                type="button"
-                disabled={isBusy}
-                onClick={() => {
-                  setComparisonOpen(false);
-                  setRun("comparison", undefined);
-                }}
-              >
-                Cancel comparison
-              </button>
-            </div>
-          </section>
-        ) : null}
-
-        {runs.comparison ? (
-          <RunResult
-            run={runs.comparison}
-            label="Room B"
-            selectedCandidateId={selectedCandidates.comparison}
-            onSelectCandidate={(candidateId) =>
-              selectCandidate("comparison", candidateId)
-            }
-            onRetryEvaluation={() =>
-              runs.comparison &&
-              void runEvaluation("comparison", runs.comparison)
-            }
-            onForceFresh={() =>
-              void runGeneration("comparison", runs.comparison!.selection, {
-                forceFresh: true,
-              })
-            }
-            busy={isBusy}
-          />
-        ) : null}
-
-        {comparableRuns ? (
-          <ComparisonView
-            primary={comparableRuns.primary}
-            comparison={comparableRuns.comparison}
-          />
-        ) : null}
-
-        {rewriteRun?.status === "ready" &&
-        rewriteCandidate &&
-        rewriteEvaluation ? (
-          <PunchUpControls
-            audienceName={rewriteRun.audience.name}
-            candidate={rewriteCandidate}
-            evaluation={rewriteEvaluation}
-            busy={busy?.stage === "rewriting"}
-            error={rewriteState?.status === "error" ? rewriteState.error : undefined}
-            onRewrite={(input) => void requestRewrite(input)}
-          />
-        ) : null}
-
-        {visibleRewrite?.result && rewriteCandidate ? (
-          <RewriteComparison
-            original={rewriteCandidate}
-            rewrite={visibleRewrite.result}
-            editedText={visibleRewrite.editedText ?? visibleRewrite.result.rewrittenText}
-            source={visibleRewrite.source ?? "live"}
-            onEdit={(value) =>
-              setRewriteState((current) =>
-                current ? { ...current, editedText: value } : current,
-              )
-            }
-          />
-        ) : null}
-
-        {rewriteRun?.status === "ready" &&
-        rewriteCandidate &&
-        rewriteEvaluation ? (
-          <FeedbackForm
-            key={`${rewriteRun.runId}-${rewriteCandidate.id}`}
-            participantId={participantId}
-            audience={rewriteRun.audience}
-            premise={rewriteRun.premise}
-            candidate={rewriteCandidate}
-            evaluation={rewriteEvaluation}
-            rewrittenText={visibleRewrite?.editedText}
-            savedCount={feedbackRecords.length}
-            onSave={saveFeedback}
-            onExport={() => downloadFeedbackJson(feedbackRecords)}
-            onClear={clearSavedFeedback}
-          />
-        ) : null}
-
-        {!runs.primary && !isBusy && !generationErrors.primary ? (
-          <section className="empty-state">
-            <span aria-hidden="true">↳</span>
-            <p>
-              Choose a room and generate. LaughLoop will preserve the premise when
-              you compare Room B.
-            </p>
-          </section>
-        ) : null}
-      </div>
+      <WorkflowResults
+        mode={mode}
+        runs={runs}
+        comparisonOpen={comparisonOpen}
+        comparisonAudienceName={comparisonAudience.name}
+        generationErrors={generationErrors}
+        selectedCandidates={selectedCandidates}
+        rewriteTargetSlot={rewriteTargetSlot}
+        rewriteState={rewriteState}
+        busy={busy}
+        storageNotice={storageNotice}
+        participantId={participantId}
+        savedFeedbackCount={feedbackRecords.length}
+        studyEvidence={studyEvidence}
+        onRetryPrimaryGeneration={() =>
+          void runGeneration("primary", primarySelection)
+        }
+        onRunComparison={(run) => {
+          setComparisonOpen(true);
+          void runGeneration("comparison", comparisonSelection, {
+            primaryRun: run,
+          });
+        }}
+        onRetryComparisonGeneration={(run) =>
+          void runGeneration("comparison", comparisonSelection, {
+            primaryRun: run,
+          })
+        }
+        onRetryEvaluation={(slot, run) =>
+          void runEvaluation(slot, run)
+        }
+        onForceFresh={(slot, run, comparisonPrimary) =>
+          void runGeneration(slot, run.selection, {
+            forceFresh: true,
+            primaryRun: comparisonPrimary,
+          })
+        }
+        onSelectCandidate={selectCandidate}
+        onRewrite={(input) => void requestRewrite(input)}
+        onEditRewrite={(value) =>
+          setRewriteState((current) =>
+            current ? { ...current, editedText: value } : current,
+          )
+        }
+        onSaveFeedback={saveFeedback}
+        onExportFeedback={() => downloadFeedbackJson(feedbackRecords)}
+        onClearFeedback={clearSavedFeedback}
+      />
     </main>
   );
 }

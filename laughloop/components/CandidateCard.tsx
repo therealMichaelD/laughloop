@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 import type { JokeCandidate, Mechanism } from "@/lib/schemas";
 
 const MECHANISM_LABELS: Record<Mechanism, string> = {
@@ -14,6 +18,17 @@ type CandidateCardProps = {
 };
 
 export function CandidateCard({ candidate, position }: CandidateCardProps) {
+  const [copyStatus, setCopyStatus] = useState("");
+
+  async function copyCandidate() {
+    try {
+      await navigator.clipboard.writeText(candidate.jokeText);
+      setCopyStatus("Copied");
+    } catch {
+      setCopyStatus("Select the joke text to copy");
+    }
+  }
+
   return (
     <article className="candidate-card">
       <div className="card-kicker-row">
@@ -23,21 +38,32 @@ export function CandidateCard({ candidate, position }: CandidateCardProps) {
         </span>
       </div>
       <p className="joke-text">{candidate.jokeText}</p>
-      <dl className="candidate-details">
-        <div>
-          <dt>Setup</dt>
-          <dd>{candidate.setup}</dd>
-        </div>
-        <div>
-          <dt>Turn</dt>
-          <dd>{candidate.turn}</dd>
-        </div>
-        <div>
-          <dt>Why this path</dt>
-          <dd>{candidate.rationale}</dd>
-        </div>
-      </dl>
-      <p className="timing-note">About {candidate.estimatedSeconds} seconds aloud</p>
+      <div className="candidate-quick-actions">
+        <button className="text-button" type="button" onClick={copyCandidate}>
+          Copy direction
+        </button>
+        <span role="status">{copyStatus}</span>
+      </div>
+      <details className="candidate-path-details">
+        <summary>Why this direction</summary>
+        <dl className="candidate-details">
+          <div>
+            <dt>Setup</dt>
+            <dd>{candidate.setup}</dd>
+          </div>
+          <div>
+            <dt>Turn</dt>
+            <dd>{candidate.turn}</dd>
+          </div>
+          <div>
+            <dt>Creative path</dt>
+            <dd>{candidate.rationale}</dd>
+          </div>
+        </dl>
+      </details>
+      <p className="timing-note">
+        About {candidate.estimatedSeconds} seconds aloud
+      </p>
     </article>
   );
 }

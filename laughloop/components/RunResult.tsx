@@ -11,6 +11,7 @@ type RunResultProps = {
   onRetryEvaluation: () => void;
   onForceFresh: () => void;
   busy: boolean;
+  winnerOnlySelection?: boolean;
 };
 
 const SOURCE_LABELS: Record<AudienceRun["source"], string> = {
@@ -27,7 +28,10 @@ export function RunResult({
   onRetryEvaluation,
   onForceFresh,
   busy,
+  winnerOnlySelection = false,
 }: RunResultProps) {
+  const hasEvaluations = run.evaluations.length === 3;
+
   return (
     <section className="run-result" aria-label={`${label}: ${run.audience.name}`}>
       <div className="run-header">
@@ -41,15 +45,17 @@ export function RunResult({
         </div>
       </div>
 
-      <div className="candidate-grid">
-        {run.candidates.map((candidate, index) => (
-          <CandidateCard
-            key={candidate.id}
-            candidate={candidate}
-            position={index + 1}
-          />
-        ))}
-      </div>
+      {!hasEvaluations ? (
+        <div className="candidate-grid">
+          {run.candidates.map((candidate, index) => (
+            <CandidateCard
+              key={candidate.id}
+              candidate={candidate}
+              position={index + 1}
+            />
+          ))}
+        </div>
+      ) : null}
 
       {run.status === "evaluating" ? (
         <StatusNotice tone="info" title="A separate panel is reading this room">
@@ -74,8 +80,15 @@ export function RunResult({
         </StatusNotice>
       ) : null}
 
-      {run.evaluations.length === 3 ? (
-        <div className="ranking-list">
+      {hasEvaluations ? (
+        <>
+          <div className="evaluated-directions-heading">
+            <p>
+              The same three directions, now ordered by a separate blinded
+              panel. Open only the reasoning you want.
+            </p>
+          </div>
+          <div className="evaluated-direction-grid">
           {[...run.evaluations]
             .sort((left, right) => left.finalRank - right.finalRank)
             .map((evaluation) => {
@@ -89,10 +102,14 @@ export function RunResult({
                   candidate={candidate}
                   selected={selectedCandidateId === candidate.id}
                   onSelect={() => onSelectCandidate(candidate.id)}
+                  canSelect={
+                    !winnerOnlySelection || evaluation.finalRank === 1
+                  }
                 />
               ) : null;
             })}
-        </div>
+          </div>
+        </>
       ) : null}
 
       <div className="run-footer">

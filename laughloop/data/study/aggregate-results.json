@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "studyVersion": "laughloop-day3-v1",
-  "generatedAt": "2026-07-18T03:01:04.504Z",
+  "generatedAt": "2026-07-18T04:02:02.799Z",
   "collectionStatus": "not_started",
   "participantCount": 0,
   "validResponseCount": 0,
@@ -31,10 +31,10 @@
     "agreementRate": null
   },
   "orderStability": {
-    "evaluatedSets": 0,
-    "topChoiceMatches": 0,
-    "topChoiceAgreementRate": null,
-    "pairwiseOrderAgreementRate": null
+    "evaluatedSets": 6,
+    "topChoiceMatches": 4,
+    "topChoiceAgreementRate": 0.6666666666666666,
+    "pairwiseOrderAgreementRate": 0.7222222222222222
   },
   "calibrationDecision": {
     "status": "insufficient_data",

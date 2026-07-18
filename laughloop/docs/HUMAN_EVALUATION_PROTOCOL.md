@@ -2,7 +2,7 @@
 
 > Study version: `laughloop-day3-v1`
 > Protocol version: `1.0`
-> Status: **owner-approved on July 17, 2026; all 18 stimuli approved and frozen; collection-readiness checks remain**
+> Status: **owner-approved on July 17, 2026; all 18 stimuli and the export-return path are frozen; recruitment pending**
 > Model: `gemma-4-26b-a4b-it`
 
 ## Research question
@@ -64,6 +64,14 @@ Progress remains in `localStorage` and can be exported as versioned JSON. No par
 
 The development-only `/study?preview=1` flow is visibly marked synthetic. Its exports carry `dataProvenance: "synthetic_preview"` and the analyzer excludes them.
 
+### Export return path
+
+Every participant receives exactly this instruction:
+
+> **Reply to the invitation email with the exported JSON file attached.**
+
+No upload folder, chat channel, form, or alternate return route is offered. Email is transport only: the organizer detaches the JSON without renaming it after the sender, does not add the sender's address to study data, and does not publish a mapping between email identities and anonymous participant IDs. The exported file itself contains no name or email address.
+
 ## Validity and deduplication
 
 The importer rejects malformed files, wrong study versions, synthetic previews, unknown trials, unknown candidates, and candidate IDs used in the wrong trial. It keeps at most one response per `(studyVersion, anonymousParticipantId, trialId)`. Exact repeated exports do not add counts; for conflicting completed duplicates, the latest valid `answeredAt` wins and the conflict is recorded.
@@ -99,7 +107,7 @@ Before collection, the owner must:
 2. Review every stimulus pair and approve or reject it. **Completed July 17, 2026.**
 3. Freeze the manifest and publish the source-free packet. **Completed July 17, 2026.**
 4. Verify the production and synthetic browser flows and clear local test state. **Completed July 17, 2026.** The synthetic export contained eight responses, carried `dataProvenance: "synthetic_preview"`, contained no source or model-score fields, and was not imported into `data/study/raw/`.
-5. Confirm how participants should return their anonymous JSON exports. **Pending owner choice.**
+5. Confirm how participants should return their anonymous JSON exports. **Completed July 17, 2026: reply to the invitation email with the exported JSON attached.**
 6. Recruit and coordinate testers without coaching them toward LaughLoop.
 7. Confirm whether optional comments may ever be quoted; the default remains private.
 

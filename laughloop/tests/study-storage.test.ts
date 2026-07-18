@@ -34,7 +34,6 @@ const artifacts = buildPublicStudyArtifacts(
 );
 const participantId = "participant-000000000001";
 const assignment = createBalancedAssignment({
-  manifest: SYNTHETIC_PREVIEW_MANIFEST,
   ...artifacts,
   anonymousParticipantId: participantId,
   isSyntheticPreview: true,

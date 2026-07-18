@@ -27,35 +27,66 @@ describe("golden demo fixtures", () => {
     }
   });
 
-  it("keeps drafts behind the human-review gate and exposes approvals", () => {
+  it("exposes only the four manually approved, complete scenarios", () => {
     const approvedIds = golden.GOLDEN_CASES.filter(
       ({ reviewStatus }) => reviewStatus === "approved",
     ).map(({ id }) => id);
+    expect(approvedIds).toEqual([
+      "ai-confidence-two-rooms",
+      "video-meeting-two-rooms",
+      "self-checkout-two-rooms",
+      "group-chat-two-rooms",
+    ]);
     expect(golden.listGoldenCaseCatalog().map(({ id }) => id)).toEqual(
       approvedIds,
     );
     expect(golden.listGoldenCaseCatalog({ includeDraft: true })).toHaveLength(4);
-
-    const draft = golden.GOLDEN_CASES.find(
-      ({ reviewStatus }) => reviewStatus === "draft",
-    );
-    if (draft) {
-      expect(() =>
-        golden.resolveGoldenRun(draft.premise, draft.runs[0].audience),
-      ).toThrow(/awaiting human review/i);
-    }
   });
 
-  it("can resolve exact drafts without an API key only for review tooling", () => {
+  it("resolves every exact reviewed run without an API key", () => {
     vi.stubEnv("GEMINI_API_KEY", "");
-    const goldenCase = golden.GOLDEN_CASES[0];
-    const resolved = golden.resolveGoldenRun(
-      goldenCase.premise,
-      goldenCase.runs[0].audience,
-      { includeDraft: true },
-    );
-    expect(resolved.run.candidates).toEqual(goldenCase.runs[0].candidates);
+    for (const goldenCase of golden.GOLDEN_CASES) {
+      for (const run of goldenCase.runs) {
+        const resolved = golden.resolveGoldenRun(
+          goldenCase.premise,
+          run.audience,
+        );
+        expect(resolved.run.candidates).toEqual(run.candidates);
+      }
+    }
     vi.unstubAllEnvs();
+  });
+
+  it("allows only the exact cached rewrite paired with a reviewed run", () => {
+    for (const goldenCase of golden.GOLDEN_CASES) {
+      for (const run of goldenCase.runs) {
+        const cached = run.rewrites[0];
+        const candidate = run.candidates.find(
+          ({ id }) => id === cached.candidateId,
+        );
+        if (!candidate) {
+          throw new Error(`Missing cached candidate ${cached.candidateId}.`);
+        }
+        expect(
+          golden.resolveGoldenRewrite({
+            premise: goldenCase.premise,
+            audience: run.audience,
+            candidate,
+            operation: cached.operation,
+          }).rewrite,
+        ).toEqual(cached);
+
+        expect(() =>
+          golden.resolveGoldenRewrite({
+            premise: goldenCase.premise,
+            audience: run.audience,
+            candidate,
+            operation:
+              cached.operation === "add_tag" ? "make_safer" : "add_tag",
+          }),
+        ).toThrow(/not part of the reviewed demo case/i);
+      }
+    }
   });
 
   it("rejects unknown inputs and tampered candidate arrays", () => {

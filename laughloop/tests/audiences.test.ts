@@ -46,4 +46,27 @@ describe("audience presets and normalization", () => {
       }),
     ).toThrow();
   });
+
+  it("rejects oversized custom-audience fields at the shared server boundary", () => {
+    const audience = audienceFromDraft(DEFAULT_CUSTOM_AUDIENCE_DRAFT);
+
+    expect(
+      AudienceProfileSchema.safeParse({
+        ...audience,
+        venue: "x".repeat(161),
+      }).success,
+    ).toBe(false);
+    expect(
+      AudienceProfileSchema.safeParse({
+        ...audience,
+        tonePreferences: ["x".repeat(81)],
+      }).success,
+    ).toBe(false);
+    expect(
+      AudienceProfileSchema.safeParse({
+        ...audience,
+        avoidTopics: ["x".repeat(81)],
+      }).success,
+    ).toBe(false);
+  });
 });

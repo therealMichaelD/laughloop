@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
 /public/results-preview.svg
 
 # Private blinded-study inputs. Keep these local or in server-only deployment

@@ -3,12 +3,14 @@ import type { RequestMode } from "@/lib/schemas";
 type DemoModeBannerProps = {
   mode: RequestMode;
   approvedCaseCount: number;
+  busy?: boolean;
   onModeChange: (mode: RequestMode) => void;
 };
 
 export function DemoModeBanner({
   mode,
   approvedCaseCount,
+  busy,
   onModeChange,
 }: DemoModeBannerProps) {
   if (mode === "demo") {
@@ -24,6 +26,7 @@ export function DemoModeBanner({
         <button
           className="secondary-button"
           type="button"
+          disabled={busy}
           onClick={() => onModeChange("live")}
         >
           Return to live playground
@@ -43,11 +46,11 @@ export function DemoModeBanner({
       </span>
       <button
         type="button"
-        className="text-button"
-        disabled={approvedCaseCount === 0}
+        className="demo-signature-button"
+        disabled={approvedCaseCount === 0 || busy}
         onClick={() => onModeChange("demo")}
       >
-        Replay reviewed offline example
+        Run reviewed two-room demo
       </button>
     </div>
   );

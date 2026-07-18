@@ -307,7 +307,7 @@ const goldenDrafts = [
     premise: "Video meetings create an awkward silence that feels much longer online.",
     model: DEFAULT_MODEL_ID,
     promptVersions: PROMPT_VERSIONS,
-    reviewStatus: "draft",
+    reviewStatus: "approved",
     runs: [
       makeRun({
         audience: AUDIENCE_PRESETS["corporate-all-hands"],
@@ -450,7 +450,7 @@ const goldenDrafts = [
     premise: "Grocery self-checkout turns customers into unpaid employees.",
     model: DEFAULT_MODEL_ID,
     promptVersions: PROMPT_VERSIONS,
-    reviewStatus: "draft",
+    reviewStatus: "approved",
     runs: [
       makeRun({
         audience: AUDIENCE_PRESETS["family-dinner"],
@@ -593,7 +593,7 @@ const goldenDrafts = [
     premise: "Group chats can discuss plans forever without making a decision.",
     model: DEFAULT_MODEL_ID,
     promptVersions: PROMPT_VERSIONS,
-    reviewStatus: "draft",
+    reviewStatus: "approved",
     runs: [
       makeRun({
         audience: closeFriendsAudience,

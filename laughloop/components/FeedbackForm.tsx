@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { feedbackVariantForRewrite } from "@/lib/client/presentation";
 import type {
   AudienceProfile,
   CandidateEvaluation,
@@ -16,6 +17,7 @@ type FeedbackFormProps = {
   candidate: JokeCandidate;
   evaluation: CandidateEvaluation;
   rewrittenText?: string;
+  rehearsal?: boolean;
   savedCount: number;
   onSave: (record: HumanFeedbackRecord) => {
     ok: boolean;
@@ -33,14 +35,19 @@ export function FeedbackForm({
   candidate,
   evaluation,
   rewrittenText,
+  rehearsal = false,
   savedCount,
   onSave,
   onExport,
   onClear,
 }: FeedbackFormProps) {
-  const [variant, setVariant] = useState<"original" | "rewritten">(
-    rewrittenText ? "rewritten" : "original",
-  );
+  const [variantChoice, setVariantChoice] = useState<{
+    variant: "original" | "rewritten";
+    rewriteText: string | undefined;
+  }>({
+    variant: rewrittenText ? "rewritten" : "original",
+    rewriteText: rewrittenText,
+  });
   const [reactionRating, setReactionRating] = useState(3);
   const [wouldUse, setWouldUse] = useState(true);
   const [predictionComparison, setPredictionComparison] =
@@ -51,6 +58,7 @@ export function FeedbackForm({
     );
   const [comment, setComment] = useState("");
   const [saveStatus, setSaveStatus] = useState("");
+  const variant = feedbackVariantForRewrite(variantChoice, rewrittenText);
 
   const testedText =
     variant === "rewritten" && rewrittenText
@@ -86,23 +94,36 @@ export function FeedbackForm({
   }
 
   return (
-    <section className="feedback-panel" aria-labelledby="feedback-title">
+    <section
+      className="feedback-panel"
+      id="feedback"
+      aria-labelledby="feedback-title"
+    >
       <div className="section-heading">
         <div>
           <p className="eyebrow">Step 4 · Close the loop</p>
           <h2 id="feedback-title">What happened in the room?</h2>
         </div>
-        <p>{savedCount} locally saved record{savedCount === 1 ? "" : "s"}</p>
+        <p>
+          {rehearsal
+            ? "Reviewed replay · rehearsal state is not saved"
+            : `${savedCount} locally saved record${savedCount === 1 ? "" : "s"}`}
+        </p>
       </div>
 
       <p className="transparency-note">
-        Feedback helps compare Gemma-assisted estimates with real reactions. It
-        does not create an objective universal measure of humor.
+        {rehearsal
+          ? "This replay is isolated from your live workspace and feedback records. Return to live mode to record a real reaction."
+          : "Feedback helps compare Gemma-assisted estimates with real reactions. It does not create an objective universal measure of humor."}
       </p>
 
       <div className="feedback-context">
         <strong>{audience.name}</strong>
-        <span>Anonymous ID: {participantId || "loading…"}</span>
+        <span>
+          {rehearsal
+            ? "Rehearsal only · no record"
+            : `Anonymous ID: ${participantId || "loading…"}`}
+        </span>
         <p>{testedText}</p>
       </div>
 
@@ -114,7 +135,12 @@ export function FeedbackForm({
               type="radio"
               name="joke-variant"
               checked={variant === "original"}
-              onChange={() => setVariant("original")}
+              onChange={() =>
+                setVariantChoice({
+                  variant: "original",
+                  rewriteText: rewrittenText,
+                })
+              }
             />
             Original
           </label>
@@ -123,7 +149,12 @@ export function FeedbackForm({
               type="radio"
               name="joke-variant"
               checked={variant === "rewritten"}
-              onChange={() => setVariant("rewritten")}
+              onChange={() =>
+                setVariantChoice({
+                  variant: "rewritten",
+                  rewriteText: rewrittenText,
+                })
+              }
             />
             Human-edited rewrite
           </label>
@@ -205,15 +236,15 @@ export function FeedbackForm({
           type="button"
           className="primary-button"
           onClick={save}
-          disabled={!participantId}
+          disabled={!participantId || rehearsal}
         >
-          Save reaction
+          {rehearsal ? "Rehearsal — not saved" : "Save reaction"}
         </button>
         <button
           type="button"
           className="secondary-button"
           onClick={onExport}
-          disabled={savedCount === 0}
+          disabled={savedCount === 0 || rehearsal}
         >
           Export valid JSON
         </button>
@@ -221,7 +252,7 @@ export function FeedbackForm({
           type="button"
           className="text-button danger-text"
           onClick={onClear}
-          disabled={savedCount === 0}
+          disabled={savedCount === 0 || rehearsal}
         >
           Clear local feedback
         </button>

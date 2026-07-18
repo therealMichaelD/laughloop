@@ -4,7 +4,7 @@
 >
 > Day 2 objective: complete the user-visible MVP loop and make LaughLoop's signature “same premise, different room” demonstration reliable.
 >
-> Repository root: `/Users/michaeldang/Documents/Ai joke creator + predictor`
+> Repository root: this repository's top-level directory
 >
 > Application directory: `laughloop/`
 
