@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "studyVersion": "laughloop-day3-v1",
+  "generatedAt": "2026-07-18T03:01:04.504Z",
+  "collectionStatus": "not_started",
+  "participantCount": 0,
+  "validResponseCount": 0,
+  "primaryBaselineComparisonCount": 0,
+  "predictorValidationCount": 0,
+  "laughLoopWins": 0,
+  "baselineWins": 0,
+  "ties": 0,
+  "laughLoopWinRateExcludingTies": null,
+  "meanAudienceFitDifference": null,
+  "medianAudienceFitDifference": null,
+  "fitDifferenceCounts": {
+    "positive": 0,
+    "zero": 0,
+    "negative": 0
+  },
+  "originality": {
+    "laughLoopWins": 0,
+    "baselineWins": 0,
+    "ties": 0
+  },
+  "predictorAgreement": {
+    "comparisons": 0,
+    "agreements": 0,
+    "disagreements": 0,
+    "ties": 0,
+    "agreementRate": null
+  },
+  "orderStability": {
+    "evaluatedSets": 0,
+    "topChoiceMatches": 0,
+    "topChoiceAgreementRate": null,
+    "pairwiseOrderAgreementRate": null
+  },
+  "calibrationDecision": {
+    "status": "insufficient_data",
+    "reason": "Not enough comparable human outcomes with model scores for held-out calibration (requires 60 scored ratings, three audiences, and four premises)."
+  },
+  "byAudience": [],
+  "participantSensitivity": [],
+  "exclusions": []
+}

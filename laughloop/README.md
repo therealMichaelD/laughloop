@@ -4,6 +4,49 @@ LaughLoop is a Gemma-powered joke-writing copilot that helps a human write for a
 
 Audience-fit results are product heuristics. They are not objective funniness scores, calibrated laughter probabilities, or guarantees about every person in an audience.
 
+![LaughLoop architecture showing separate Gemma calls, deterministic blinding and ranking, human editing, and anonymous study analysis](public/architecture.svg)
+
+## Day 3 evidence system
+
+LaughLoop now includes a dedicated blinded human-study workflow at `/study`. It compares the production pipeline’s deterministic rank-1 audience-conditioned candidate with a fair generic candidate from the same Gemma model. The generic baseline receives the same premise and comparable writer settings, but no audience context, mechanism-diversity requirement, panel score, revision advice, or competing candidate.
+
+The frozen corpus contains 12 primary baseline trials across 12 premises and all four audience presets, plus six predictor-validation trials and six predeclared order-stability candidate sets. The owner explicitly approved all 18 pairs for participant testing on July 17, 2026. The published participant packet is blinded and source-free.
+
+Human-evaluation protocol version `1.0` also received explicit owner approval on July 17, 2026. The production and synthetic participant flows passed a clean browser check the same day; collection remains gated on tester-return instructions and recruitment.
+
+Current real-data status: **0 participants, 0 primary comparisons, study not started**. No result or win-rate claim is made. The final `public/results.svg` generator refuses to run before 60 valid real primary comparisons exist.
+
+The protocol is in [`docs/HUMAN_EVALUATION_PROTOCOL.md`](docs/HUMAN_EVALUATION_PROTOCOL.md), aggregate-only status is generated into [`docs/DAY_3_RESULTS.md`](docs/DAY_3_RESULTS.md), and the source-labeled review packet remains an ignored private maintainer artifact.
+
+### Blinding, assignment, and local data
+
+- A server-only loader validates the public packet and private source key.
+- The participant client receives only premise, contextual audience fields, joke text, and random-looking opaque candidate IDs.
+- Source, comparison kind, mechanism, rank, score, model metadata, and explanations never enter participant-facing data.
+- A private keyed projection creates opaque IDs and the packet's frozen candidate order, so public generation code cannot reconstruct the source mapping.
+- Deterministic assignment selects six primary and two predictor trials, balances audience coverage, and independently flips left/right orientation for each participant.
+- Partial answers, completed answers, and assignment survive refresh in versioned `localStorage`.
+- Anonymous exports include exact shown orientation and ratings but no source labels, prompts, scores, names, emails, IP addresses, or browser fingerprint.
+- Development-only `/study?preview=1` is visibly synthetic; preview exports are marked `synthetic_preview` and the analyzer excludes them.
+- Returned raw exports belong in `data/study/raw/`, which is Git-ignored. Optional comments never enter logs or aggregate artifacts.
+
+### Study commands
+
+```bash
+npm run study:generate   # create stimuli; add -- --replace-drafts to replace unapproved drafts
+npm run study:replace -- --trial=trial-07  # regenerate only explicitly rejected drafts
+npm run study:review     # regenerate the human review packet and automatic flags
+npm run study:validate   # validate manifest, public packet, source key, stability data, and aggregates
+npm run study:publish    # refuses until the manifest and every trial have human approval
+npm run study:analyze    # validate, deduplicate, and aggregate ignored raw exports
+npm run study:stability  # checkpointed live permutation experiment; approval required
+npm run study:graphic    # final graphic; refuses below 60 real primary comparisons
+```
+
+For layout QA only, `npm run study:graphic -- --preview` creates an unmistakably watermarked, Git-ignored synthetic preview. It is not a study result and should not be submitted.
+
+The canonical manifest, source key, keyed-blinding secret, source-labeled review packet, frozen stability plan, and stability checkpoint are intentionally Git-ignored. Maintainers keep them locally. A production deployment of `/study` must set server-only `STUDY_KEY_JSON` to a minified copy of the private `data/study/study-key.json`; never expose it through a `NEXT_PUBLIC_` variable. The public app still lints, tests, and builds without the private key, while assignment requests fail closed until the server is configured.
+
 ## Day 2 workflow
 
 1. Enter a premise and choose one of four audience presets or build a custom contextual audience.
@@ -104,6 +147,8 @@ Browser premise + AudienceSelection
 
 Client components never import from `lib/server/`. The Gemini API key, model client, prompts, live calls, fixture gate, blinding, validation, and scoring stay on the server. Browser state manages the two run snapshots, session cache, manual editing, clipboard actions, and local feedback.
 
+The Day 3 study adds a narrow server-only assignment endpoint. It uses the private source key only to select trial kinds and then returns already-oriented participant-safe trials. No model call occurs while a participant completes the study.
+
 ## Model settings
 
 | Stage | Temperature | Output cap | Thinking | Role |
@@ -148,6 +193,9 @@ npm test
 npm run build
 ```
 
+Maintainers with the ignored private study inputs should also run
+`npm run study:validate` and `npm run study:analyze`.
+
 The suite covers schemas, four audience presets, custom normalization, opaque blinding and shuffling, deterministic scoring, structured-output repair, targeted rewrite contracts and no-op rejection, independent run state, stale-comparison rejection, feedback parsing/deduplication/export, stable cache keys/version invalidation, and golden-fixture review gating.
 
 ## Security and responsible humor
@@ -166,3 +214,6 @@ The suite covers schemas, four audience presets, custom normalization, opaque bl
 - Feedback is intentionally local to one browser until exported.
 - Reviewed offline replay is intentionally limited to exact approved fixtures; unique premises and rooms require the live playground and model API.
 - Public rate limiting and deployment are outside Day 2 scope.
+- The owner approved all 18 human-study trials for participant testing on July 17, 2026; source-bearing review data remains private.
+- No real Day 3 participant response has been imported yet, so order stability remains gated and calibration is `insufficient_data`.
+- The small planned convenience sample will describe only this study, not population-level or universal humor preference.

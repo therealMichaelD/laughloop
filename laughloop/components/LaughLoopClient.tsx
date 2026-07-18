@@ -618,7 +618,10 @@ export function LaughLoopClient({
           <a className="wordmark" href="#top" aria-label="LaughLoop home">
             <span aria-hidden="true">↻</span> LaughLoop
           </a>
-          <span className="model-badge">Gemma 4 · 3 calls</span>
+          <div className="header-actions">
+            <a className="header-link" href="/study">Human study</a>
+            <span className="model-badge">Gemma 4 · 3 calls</span>
+          </div>
         </header>
 
         <div className="hero-copy" id="top">

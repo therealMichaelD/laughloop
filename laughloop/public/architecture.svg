@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">LaughLoop system and evidence architecture</title>
+  <desc id="desc">A human supplies a premise and audience. Three separate Gemma calls write, evaluate, and rewrite material. Deterministic application logic blinds and ranks candidates. The human edits and tests the joke. Anonymous local outcomes enter aggregate study analysis and an evidence-based calibration decision; they do not directly retrain Gemma.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M0,0 L12,6 L0,12 z" fill="#52645b"/>
+    </marker>
+    <style>
+      .label{font-family:Inter,system-ui,sans-serif;fill:#17201b}.title{font-family:Georgia,serif;fill:#17201b}.small{font-size:18px}.body{font-size:22px}.head{font-size:26px;font-weight:800}.lane{font-size:17px;font-weight:800;letter-spacing:1.5px}.arrow{stroke:#52645b;stroke-width:4;fill:none;marker-end:url(#arrow)}.human{fill:#fff4c7;stroke:#b98e1e}.gemma{fill:#dff3e8;stroke:#1d6548}.logic{fill:#e7eff7;stroke:#426a86}.data{fill:#f0e9df;stroke:#806f5d}.node{stroke-width:3}.note{font-size:17px;fill:#657069}
+    </style>
+  </defs>
+  <rect width="1600" height="900" rx="32" fill="#f4f0e7"/>
+  <text x="70" y="78" class="label lane" fill="#1d6548">LAUGHLOOP · GEMMA + HUMAN EVIDENCE LOOP</text>
+  <text x="70" y="140" class="title" font-size="50">The model proposes and predicts. People decide what happened.</text>
+
+  <g transform="translate(70 205)">
+    <rect class="node human" x="0" y="0" width="250" height="128" rx="20"/>
+    <text class="label head" x="24" y="44">Human premise</text>
+    <text class="label body" x="24" y="78">+ audience profile</text>
+    <text class="label small" x="24" y="108">Context and boundaries</text>
+
+    <path class="arrow" d="M250 64 H310"/>
+    <rect class="node gemma" x="330" y="0" width="250" height="128" rx="20"/>
+    <text class="label head" x="354" y="44">Gemma writer</text>
+    <text class="label body" x="354" y="78">3 distinct mechanisms</text>
+    <text class="label small" x="354" y="108">Validated · 1 repair max</text>
+
+    <path class="arrow" d="M580 64 H640"/>
+    <rect class="node logic" x="660" y="0" width="250" height="128" rx="20"/>
+    <text class="label head" x="684" y="44">Blind + shuffle</text>
+    <text class="label body" x="684" y="78">Fresh opaque IDs</text>
+    <text class="label small" x="684" y="108">No writer reasoning</text>
+
+    <path class="arrow" d="M910 64 H970"/>
+    <rect class="node gemma" x="990" y="0" width="250" height="128" rx="20"/>
+    <text class="label head" x="1014" y="44">Gemma panel</text>
+    <text class="label body" x="1014" y="78">Plausible viewpoints</text>
+    <text class="label small" x="1014" y="108">Separate evaluator call</text>
+
+    <path class="arrow" d="M1240 64 H1300"/>
+    <rect class="node logic" x="1320" y="0" width="210" height="128" rx="20"/>
+    <text class="label head" x="1344" y="44">Rank + explain</text>
+    <text class="label body" x="1344" y="78">Fit · risk</text>
+    <text class="label small" x="1344" y="108">Uncertainty shown</text>
+  </g>
+
+  <path class="arrow" d="M1495 345 V405 H1195"/>
+
+  <g transform="translate(70 425)">
+    <rect class="node data" x="0" y="0" width="280" height="138" rx="20"/>
+    <text class="label head" x="24" y="46">Aggregate analysis</text>
+    <text class="label body" x="24" y="82">Wins · ties · ratings</text>
+    <text class="label small" x="24" y="114">No participant IDs/comments</text>
+
+    <path class="arrow" d="M350 69 H415" transform="rotate(180 382 69)"/>
+    <rect class="node data" x="435" y="0" width="280" height="138" rx="20"/>
+    <text class="label head" x="459" y="46">Anonymous outcome</text>
+    <text class="label body" x="459" y="82">Local JSON export</text>
+    <text class="label small" x="459" y="114">Raw files stay private</text>
+
+    <path class="arrow" d="M785 69 H850" transform="rotate(180 817 69)"/>
+    <rect class="node human" x="870" y="0" width="280" height="138" rx="20"/>
+    <text class="label head" x="894" y="46">Human tests joke</text>
+    <text class="label body" x="894" y="82">Edits · uses · rates</text>
+    <text class="label small" x="894" y="114">Real reaction is authority</text>
+
+    <path class="arrow" d="M1220 69 H1285" transform="rotate(180 1252 69)"/>
+    <rect class="node gemma" x="1305" y="0" width="225" height="138" rx="20"/>
+    <text class="label head" x="1329" y="46">Gemma rewriter</text>
+    <text class="label body" x="1329" y="82">One operation</text>
+    <text class="label small" x="1329" y="114">One validated rewrite</text>
+  </g>
+
+  <path class="arrow" d="M210 585 V660 H540"/>
+  <g transform="translate(540 630)">
+    <rect class="node logic" width="520" height="140" rx="22"/>
+    <text class="label head" x="28" y="48">Evidence-based calibration decision</text>
+    <text class="label body" x="28" y="86">Accept only with comparable outcomes + held-out improvement</text>
+    <text class="label small" x="28" y="119">Expected honest outcome with little data: insufficient or rejected</text>
+  </g>
+  <path d="M800 770 V827 H430" stroke="#806f5d" stroke-width="4" fill="none"/>
+  <path d="M800 770 V827 H1170" stroke="#806f5d" stroke-width="4" fill="none"/>
+  <text x="70" y="842" class="label note">Human decision</text><rect x="225" y="822" width="42" height="24" rx="8" class="human"/>
+  <text x="330" y="842" class="label note">Gemma call</text><rect x="455" y="822" width="42" height="24" rx="8" class="gemma"/>
+  <text x="560" y="842" class="label note">Deterministic logic</text><rect x="755" y="822" width="42" height="24" rx="8" class="logic"/>
+  <text x="860" y="842" class="label note">Local/private data</text><rect x="1035" y="822" width="42" height="24" rx="8" class="data"/>
+  <text x="1120" y="842" class="label note">Feedback informs analysis; it does not directly retrain Gemma.</text>
+</svg>

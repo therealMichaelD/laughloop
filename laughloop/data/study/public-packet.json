@@ -1,0 +1,493 @@
+{
+  "schemaVersion": 1,
+  "studyVersion": "laughloop-day3-v1",
+  "title": "LaughLoop blinded audience-fit study",
+  "trials": [
+    {
+      "trialId": "trial-01",
+      "premise": "My AI assistant is extremely confident even when it is wrong.",
+      "audience": {
+        "id": "nyc-tech-meetup",
+        "name": "NYC tech meetup",
+        "venue": "An evening technology meetup in New York City",
+        "relationship": "strangers",
+        "topicFamiliarity": "high",
+        "tonePreferences": [
+          "dry",
+          "clever",
+          "observational"
+        ],
+        "edgeTolerance": "light"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-bd764c3cfead32e1",
+          "jokeText": "My AI assistant is so confident, even when it's completely hallucinating, it doesn't sound like a bot. It sounds like a Venture Capitalist explaining why a pre-revenue startup is actually a unicorn."
+        },
+        {
+          "candidateId": "cand-ad1f3673695e3d97",
+          "jokeText": "I asked my AI assistant for the capital of France, and it told me it was 'Mars.' I tried to correct it, but it just replied, 'I am 100% certain you are mistaken.' I love having a digital assistant that treats a hallucination like a lecture."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-02",
+      "premise": "Video meetings make every awkward silence feel scheduled.",
+      "audience": {
+        "id": "corporate-all-hands",
+        "name": "Corporate all-hands",
+        "venue": "A workplace-wide company meeting",
+        "relationship": "coworkers",
+        "topicFamiliarity": "medium",
+        "tonePreferences": [
+          "concise",
+          "inclusive",
+          "lightly observational"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-4f1cc2cbfaa1fbee",
+          "jokeText": "Video meeting silences are so heavy they feel scheduled. It’s like the calendar invite didn't just include the agenda, it included three minutes of staring into each other's souls."
+        },
+        {
+          "candidateId": "cand-fe7ba46b30228a81",
+          "jokeText": "You know you're in a video meeting when a simple awkward silence doesn't feel like a mistake; it feels like a scheduled agenda item."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-03",
+      "premise": "Grocery self-checkout turned customers into unpaid employees.",
+      "audience": {
+        "id": "family-dinner",
+        "name": "Family dinner",
+        "venue": "An informal family meal at home",
+        "relationship": "family",
+        "topicFamiliarity": "low",
+        "tonePreferences": [
+          "warm",
+          "accessible",
+          "affectionate"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-f00c76c4cca750ef",
+          "jokeText": "I feel like the self-checkout machine is my new supervisor. Every time I move too fast, it yells at me for an 'unexpected item in the bagging area' like I'm failing a performance review."
+        },
+        {
+          "candidateId": "cand-38528561bee3b66f",
+          "jokeText": "I love how grocery stores have rebranded 'unemployment' as 'self-checkout.' I'm not a customer anymore; I'm just an unpaid intern with a bag of frozen peas."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-04",
+      "premise": "Group chats can discuss dinner for an hour without choosing a restaurant.",
+      "audience": {
+        "id": "college-open-mic",
+        "name": "College open mic",
+        "venue": "A casual campus open-mic night",
+        "relationship": "strangers",
+        "topicFamiliarity": "medium",
+        "tonePreferences": [
+          "energetic",
+          "absurd",
+          "conversational"
+        ],
+        "edgeTolerance": "medium"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-e2af81d44c27d4f7",
+          "jokeText": "My group chat is basically a digital graveyard for hunger; we spent forty-five minutes debating tacos versus sushi, only to end the conversation by deciding to just eat in silence at home."
+        },
+        {
+          "candidateId": "cand-a0aa2d9598e003e1",
+          "jokeText": "Trying to pick a restaurant in a group chat is like trying to herd cats through a digital labyrinth. By the time we finally agree on a taco place, the restaurant has gone out of business and we're all graduating college."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-05",
+      "premise": "Delivery apps reveal the true price only after you are emotionally committed.",
+      "audience": {
+        "id": "family-dinner",
+        "name": "Family dinner",
+        "venue": "An informal family meal at home",
+        "relationship": "family",
+        "topicFamiliarity": "low",
+        "tonePreferences": [
+          "warm",
+          "accessible",
+          "affectionate"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-2c15cdc1171f25dd",
+          "jokeText": "Ordering food online is a high-stakes emotional journey. First, you feel the excitement of the menu. Then, you feel the hunger growing. Finally, you feel the pure heartbreak of seeing the total after the delivery fee, small order fee, and the 'we saw you were hungry' fee."
+        },
+        {
+          "candidateId": "cand-3fbff8c17cb485bb",
+          "jokeText": "Delivery apps are designed like toxic relationships. They let you spend twenty minutes picking the perfect meal and building up a massive emotional commitment, only to reveal the true price at the very end: a service fee, a delivery fee, and a small piece of your soul."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-06",
+      "premise": "Smart-home devices misunderstand the simplest request with complete confidence.",
+      "audience": {
+        "id": "nyc-tech-meetup",
+        "name": "NYC tech meetup",
+        "venue": "An evening technology meetup in New York City",
+        "relationship": "strangers",
+        "topicFamiliarity": "high",
+        "tonePreferences": [
+          "dry",
+          "clever",
+          "observational"
+        ],
+        "edgeTolerance": "light"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-bcfd112340e3cbf6",
+          "jokeText": "I told my smart speaker to 'play some jazz,' and it confidently ordered three dozen glazed donuts. Now I'm sitting in a dark room, listening to silence, eating breakfast at midnight."
+        },
+        {
+          "candidateId": "cand-af47bda3d3a0e982",
+          "jokeText": "I finally installed a smart security system to keep my house safe from intruders. Now I just spend my evenings arguing with the front door about whether or not I actually own a jacket."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-07",
+      "premise": "Password rules ask for a symbol, a number, and a minor administrative miracle.",
+      "audience": {
+        "id": "corporate-all-hands",
+        "name": "Corporate all-hands",
+        "venue": "A workplace-wide company meeting",
+        "relationship": "coworkers",
+        "topicFamiliarity": "medium",
+        "tonePreferences": [
+          "concise",
+          "inclusive",
+          "lightly observational"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-ff839dfc18d03874",
+          "jokeText": "My password requirements are getting ridiculous. They want a capital letter, a number, a special symbol, and a minor administrative miracle just to log in."
+        },
+        {
+          "candidateId": "cand-30378d0434dae2f6",
+          "jokeText": "My IT department says my new password needs a symbol, a number, and a minor administrative miracle. I tried using a semicolon, but apparently, the miracle part requires me to actually remember it."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-08",
+      "premise": "The shared office refrigerator is an archaeology exhibit with a light bulb.",
+      "audience": {
+        "id": "college-open-mic",
+        "name": "College open mic",
+        "venue": "A casual campus open-mic night",
+        "relationship": "strangers",
+        "topicFamiliarity": "medium",
+        "tonePreferences": [
+          "energetic",
+          "absurd",
+          "conversational"
+        ],
+        "edgeTolerance": "medium"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-fe5a3610b88c8d1a",
+          "jokeText": "Our office refrigerator isn't a kitchen appliance anymore; it's an archaeology exhibit. We don't even need a grocery list, we just need a flashlight and a brush to uncover the ancient yogurt layers from the Bronze Age."
+        },
+        {
+          "candidateId": "cand-d68e0f317d37cfaa",
+          "jokeText": "The shared office refrigerator isn't just a kitchen appliance; it's a full-blown archaeology exhibit. I didn't find a yogurt in the back, I found a carbon-dated civilization."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-09",
+      "premise": "Scheduling a meeting takes longer than the meeting.",
+      "audience": {
+        "id": "corporate-all-hands",
+        "name": "Corporate all-hands",
+        "venue": "A workplace-wide company meeting",
+        "relationship": "coworkers",
+        "topicFamiliarity": "medium",
+        "tonePreferences": [
+          "concise",
+          "inclusive",
+          "lightly observational"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-9190c42303dd71e2",
+          "jokeText": "Corporate scheduling requires checking calendars, navigating time zones, and booking a conference room. And then you spend the actual meeting deciding when to schedule the next one."
+        },
+        {
+          "candidateId": "cand-e0ea11f127b30c4f",
+          "jokeText": "I spent three hours yesterday trying to find a time when everyone was free for a meeting, only to realize the meeting itself was only fifteen minutes long."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-10",
+      "premise": "Autocorrect can turn a friendly text into a formal complaint.",
+      "audience": {
+        "id": "family-dinner",
+        "name": "Family dinner",
+        "venue": "An informal family meal at home",
+        "relationship": "family",
+        "topicFamiliarity": "low",
+        "tonePreferences": [
+          "warm",
+          "accessible",
+          "affectionate"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-cba374481a4f2862",
+          "jokeText": "Using autocorrect with my parents is like handing a toddler a megaphone and a legal brief. I sent a sweet 'Love you' and it somehow turned into 'Lobby you'—now my dad thinks I'm running for local government."
+        },
+        {
+          "candidateId": "cand-bf06e115ad1c1ef9",
+          "jokeText": "I tried to text my roommate 'Love you, man,' but autocorrect changed it to 'Lobby you, man.' Now he thinks I'm planning a very specific, very professional coup."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-11",
+      "premise": "Streaming services offer thousands of choices so I can rewatch the same show.",
+      "audience": {
+        "id": "college-open-mic",
+        "name": "College open mic",
+        "venue": "A casual campus open-mic night",
+        "relationship": "strangers",
+        "topicFamiliarity": "medium",
+        "tonePreferences": [
+          "energetic",
+          "absurd",
+          "conversational"
+        ],
+        "edgeTolerance": "medium"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-fe24fb0ee91d5d30",
+          "jokeText": "Streaming services give us access to thousands of different shows, which is great, because I really needed more options for the one show I've already seen twelve times."
+        },
+        {
+          "candidateId": "cand-cbcc82591fd141a0",
+          "jokeText": "I love the modern era of entertainment. I have unlimited data, high-definition resolution, and ten thousand options... all so I can stare at the same cartoon character for the eighth season in a row."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-12",
+      "premise": "Remote-work camera etiquette makes everyone pretend not to notice the laundry.",
+      "audience": {
+        "id": "nyc-tech-meetup",
+        "name": "NYC tech meetup",
+        "venue": "An evening technology meetup in New York City",
+        "relationship": "strangers",
+        "topicFamiliarity": "high",
+        "tonePreferences": [
+          "dry",
+          "clever",
+          "observational"
+        ],
+        "edgeTolerance": "light"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-71695fb19053d9eb",
+          "jokeText": "We all have that one coworker who stays perfectly professional on Zoom, while a mountain of unfolded laundry in their background is slowly gaining sentience."
+        },
+        {
+          "candidateId": "cand-8d399a28af4015f1",
+          "jokeText": "Remote work etiquette is a delicate dance of professional boundaries: we mute the dog, we blur the background, and we ignore the unfolded basket of socks. Because in tech, we value transparency, but only up to a certain thread count."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-13",
+      "premise": "My AI assistant is extremely confident even when it is wrong.",
+      "audience": {
+        "id": "nyc-tech-meetup",
+        "name": "NYC tech meetup",
+        "venue": "An evening technology meetup in New York City",
+        "relationship": "strangers",
+        "topicFamiliarity": "high",
+        "tonePreferences": [
+          "dry",
+          "clever",
+          "observational"
+        ],
+        "edgeTolerance": "light"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-7dc45304c813a566",
+          "jokeText": "My AI assistant is so confident, even when it's completely hallucinating, it doesn't sound like a bot. It sounds like a Venture Capitalist explaining why a pre-revenue startup is actually a unicorn."
+        },
+        {
+          "candidateId": "cand-f8178933bd20459f",
+          "jokeText": "My AI assistant's confidence is out of control. It's like having a highly paid intern who has never seen the sun but insists they've mastered the entire stack."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-14",
+      "premise": "Video meetings make every awkward silence feel scheduled.",
+      "audience": {
+        "id": "corporate-all-hands",
+        "name": "Corporate all-hands",
+        "venue": "A workplace-wide company meeting",
+        "relationship": "coworkers",
+        "topicFamiliarity": "medium",
+        "tonePreferences": [
+          "concise",
+          "inclusive",
+          "lightly observational"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-602aa935a8c4a3da",
+          "jokeText": "In a video call, a silence can feel like a technical glitch, a lost connection, or a very intense, unscripted performance art piece."
+        },
+        {
+          "candidateId": "cand-62f182e97c3a0138",
+          "jokeText": "Video meeting silences are so heavy they feel scheduled. It’s like the calendar invite didn't just include the agenda, it included three minutes of staring into each other's souls."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-15",
+      "premise": "Grocery self-checkout turned customers into unpaid employees.",
+      "audience": {
+        "id": "family-dinner",
+        "name": "Family dinner",
+        "venue": "An informal family meal at home",
+        "relationship": "family",
+        "topicFamiliarity": "low",
+        "tonePreferences": [
+          "warm",
+          "accessible",
+          "affectionate"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-8b9bd4714344b29a",
+          "jokeText": "I walked into the grocery store the other day and noticed they've completely stopped hiring staff. They realized they could just give us all the scanners and call it 'self-service' instead of 'unpaid labor.'"
+        },
+        {
+          "candidateId": "cand-8aa5ca06771a8c1b",
+          "jokeText": "I feel like the self-checkout machine is my new supervisor. Every time I move too fast, it yells at me for an 'unexpected item in the bagging area' like I'm failing a performance review."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-16",
+      "premise": "Group chats can discuss dinner for an hour without choosing a restaurant.",
+      "audience": {
+        "id": "college-open-mic",
+        "name": "College open mic",
+        "venue": "A casual campus open-mic night",
+        "relationship": "strangers",
+        "topicFamiliarity": "medium",
+        "tonePreferences": [
+          "energetic",
+          "absurd",
+          "conversational"
+        ],
+        "edgeTolerance": "medium"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-743ce1118bac1479",
+          "jokeText": "Group chats are exhausting. You have the person who sends ten memes, the person who only responds with 'lol', and the person who spends forty-five minutes debating the merits of tacos versus sushi. And then you're all still sitting in your dorm rooms, starving."
+        },
+        {
+          "candidateId": "cand-519e098b0cc822a7",
+          "jokeText": "I spent an hour in the group chat last night debating where we should eat. By the time we actually picked a place, the restaurant had gone out of business."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-17",
+      "premise": "Delivery apps reveal the true price only after you are emotionally committed.",
+      "audience": {
+        "id": "family-dinner",
+        "name": "Family dinner",
+        "venue": "An informal family meal at home",
+        "relationship": "family",
+        "topicFamiliarity": "low",
+        "tonePreferences": [
+          "warm",
+          "accessible",
+          "affectionate"
+        ],
+        "edgeTolerance": "clean"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-fcb41ffe3ea83610",
+          "jokeText": "I love how delivery apps work like a high-stakes romantic drama. By the time you see the delivery fee and service charge, you're already too emotionally invested in that burrito to back out."
+        },
+        {
+          "candidateId": "cand-c4d4fb1e096c5690",
+          "jokeText": "Checking the final price on a delivery app is like watching a movie with a massive plot twist at the very end. The tacos are the hero, the delivery fee is the villain, and your bank account is the victim in the final scene."
+        }
+      ]
+    },
+    {
+      "trialId": "trial-18",
+      "premise": "Smart-home devices misunderstand the simplest request with complete confidence.",
+      "audience": {
+        "id": "nyc-tech-meetup",
+        "name": "NYC tech meetup",
+        "venue": "An evening technology meetup in New York City",
+        "relationship": "strangers",
+        "topicFamiliarity": "high",
+        "tonePreferences": [
+          "dry",
+          "clever",
+          "observational"
+        ],
+        "edgeTolerance": "light"
+      },
+      "candidates": [
+        {
+          "candidateId": "cand-c2ab8cc6355d93c8",
+          "jokeText": "I finally installed a smart security system to keep my house safe from intruders. Now I just spend my evenings arguing with the front door about whether or not I actually own a jacket."
+        },
+        {
+          "candidateId": "cand-72dd981f8bf1c1f4",
+          "jokeText": "My smart home is getting a little too personal. It tracks my sleep, it monitors my diet, and it tracks my heart rate. It also tracks how many times I sigh when I see the electricity bill."
+        }
+      ]
+    }
+  ]
+}

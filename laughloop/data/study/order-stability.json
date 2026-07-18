@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "studyVersion": "laughloop-day3-v1",
+  "generatedAt": "2026-07-16T22:00:00.000Z",
+  "status": "not_run",
+  "plannedSets": 6,
+  "completedSets": 0,
+  "evaluatedSets": 0,
+  "topChoiceMatches": 0,
+  "topChoiceAgreementRate": null,
+  "pairwiseOrderAgreementRate": null,
+  "unstableTopChoices": 0,
+  "sets": [],
+  "notes": [
+    "The live permutation experiment is pending a frozen, human-approved study manifest."
+  ]
+}

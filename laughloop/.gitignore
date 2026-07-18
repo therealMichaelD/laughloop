@@ -12,6 +12,16 @@
 
 # testing
 /coverage
+/public/results-preview.svg
+
+# Private blinded-study inputs. Keep these local or in server-only deployment
+# configuration; publishing them would reveal candidate sources to participants.
+/data/study/.blinding-secret
+/data/study/study-manifest.json
+/data/study/study-key.json
+/data/study/order-stability-plan.json
+/data/study/order-stability-checkpoint.json
+/docs/STUDY_STIMULUS_REVIEW.md
 
 # next.js
 /.next/

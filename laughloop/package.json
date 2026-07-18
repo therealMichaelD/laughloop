@@ -8,13 +8,22 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "study:generate": "node --conditions=react-server --import tsx scripts/generate-study-stimuli.ts",
+    "study:replace": "node --conditions=react-server --import tsx scripts/replace-study-trials.ts",
+    "study:review": "tsx scripts/generate-study-review.ts",
+    "study:validate": "tsx scripts/validate-study.ts",
+    "study:publish": "tsx scripts/publish-study-packet.ts",
+    "study:analyze": "tsx scripts/analyze-study.ts",
+    "study:stability": "node --conditions=react-server --import tsx scripts/check-order-stability.ts",
+    "study:graphic": "tsx scripts/generate-results-graphic.ts"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",
     "next": "16.2.10",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "server-only": "^0.0.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -25,6 +34,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "tailwindcss": "^4",
+    "tsx": "^4.23.1",
     "typescript": "^5",
     "vitest": "^4.1.10"
   }

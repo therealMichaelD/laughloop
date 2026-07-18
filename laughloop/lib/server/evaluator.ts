@@ -10,18 +10,19 @@ import {
   buildEvaluatorPrompt,
   EVALUATOR_SYSTEM_INSTRUCTION,
 } from "@/lib/server/prompts";
+import type { BlindedCandidate } from "@/lib/server/blinding";
 import {
   calculateRankings,
   validateEvaluatorCoverage,
 } from "@/lib/server/scoring";
 import { generateValidatedJson } from "@/lib/server/validated-generation";
 
-export async function evaluateCandidates(
+async function evaluatePreparedCandidates(
   premise: string,
   audience: AudienceProfile,
-  candidates: JokeCandidate[],
+  blinded: BlindedCandidate[],
+  idMap: Map<string, string>,
 ) {
-  const { blinded, idMap } = blindAndShuffleCandidates(candidates);
   const expectedIds = blinded.map(({ candidateId }) => candidateId);
 
   const output = await generateValidatedJson({
@@ -40,4 +41,22 @@ export async function evaluateCandidates(
   return calculateRankings(output, idMap, audience).map((evaluation) =>
     CandidateEvaluationSchema.parse(evaluation),
   );
+}
+
+export async function evaluateCandidates(
+  premise: string,
+  audience: AudienceProfile,
+  candidates: JokeCandidate[],
+) {
+  const { blinded, idMap } = blindAndShuffleCandidates(candidates);
+  return evaluatePreparedCandidates(premise, audience, blinded, idMap);
+}
+
+export async function evaluateBlindedCandidatesForInternalStudy(
+  premise: string,
+  audience: AudienceProfile,
+  blinded: BlindedCandidate[],
+  idMap: Map<string, string>,
+) {
+  return evaluatePreparedCandidates(premise, audience, blinded, idMap);
 }
