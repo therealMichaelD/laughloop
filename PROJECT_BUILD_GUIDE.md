@@ -602,6 +602,8 @@ Public live writer, evaluator, and rewriter requests share a fixed-window, hashe
 
 Public-limit and upstream-provider quota responses use distinct safe 429 error codes, include `Retry-After` where available, and never return provider traces. Global response headers enforce a restrictive content policy, deny framing and sensitive browser permissions, and disable API caching. A Playwright golden-flow test runs with `DEMO_MODE=true` and covers both room results, the targeted rewrite, local feedback, refresh persistence, and the reviewed replay without making a live model call.
 
+Vercel deployment archives use an explicit `.vercelignore` boundary in addition to Git ignore rules. Local environment files, private study source mappings, the blinding secret, source-labeled review material, stability checkpoints, and raw exports are excluded even during local CLI deployments. Production study assignment therefore fails closed unless `STUDY_KEY_JSON` is deliberately configured as a server-only environment value.
+
 ### 7.3 Why fine-tuning is not the MVP
 
 Fine-tuning may sound impressive, but it introduces data preparation, training, checkpoint management, evaluation, deployment, and reproducibility risk. The competition explicitly values rapid prototyping and insight. The project can demonstrate meaningful Gemma integration through prompting, structured roles, blinded evaluation, and human calibration.

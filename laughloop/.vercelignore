@@ -1,0 +1,19 @@
+# Local secrets and private study source mappings must never enter a Vercel
+# deployment archive. Keep this list explicit even when .gitignore overlaps it.
+.env
+.env.*
+!.env.example
+
+data/study/.blinding-secret
+data/study/study-manifest.json
+data/study/study-key.json
+data/study/order-stability-plan.json
+data/study/order-stability-checkpoint.json
+data/study/raw/*
+docs/STUDY_STIMULUS_REVIEW.md
+
+.next
+.vercel
+node_modules
+playwright-report
+test-results

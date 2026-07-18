@@ -216,6 +216,7 @@ The suite covers schemas, four audience presets, custom normalization, opaque bl
 
 - `GEMINI_API_KEY` is read only in server code and is never prefixed with `NEXT_PUBLIC_`.
 - `.env.local` and all `.env*` files are ignored except the documented placeholder `.env.example`.
+- `.vercelignore` independently excludes local environment files, private study source mappings, raw exports, and review artifacts from deployment archives.
 - Live writer, evaluator, and rewriter routes share a server-side fixed-window limit of 24 model-backed requests per 10 minutes by default. Reviewed replay requests consume no model quota and bypass that limiter.
 - Public-limit and provider-quota responses use safe 429 errors and `Retry-After` without exposing provider traces.
 - Development logs accept only request ID, stage, duration, success, safe error code, source, and model—never prompts, output, provider traces, private feedback, or credentials.
