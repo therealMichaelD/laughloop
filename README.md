@@ -4,7 +4,7 @@
 
 LaughLoop helps a human turn one premise into material for a specific audience. It generates three structurally different comedic directions, uses a separate blinded panel call to estimate audience fit and disagreement, applies one human-selected punch-up, and records real reactions for later evaluation.
 
-![LaughLoop product comparison: one premise produces different winning directions for an NYC tech meetup and a family dinner](laughloop/public/product-screenshot.png)
+![LaughLoop demo: one premise, two rooms, a different winning joke for each, then one human-chosen punch-up](laughloop/docs/demo.gif)
 
 [Open the public reviewed demo](https://laughloop-psi.vercel.app/) ·
 [Watch the captioned demo video](https://laughloop-psi.vercel.app/laughloop-demo.webm)
@@ -12,6 +12,8 @@ LaughLoop helps a human turn one premise into material for a specific audience. 
 ## The winning insight
 
 Humor is contextual: a line that works at an NYC tech meetup may miss at a family dinner. LaughLoop makes that difference visible by comparing the same premise across two rooms and showing how the winning mechanism, likely fit, and revision advice change.
+
+![LaughLoop product comparison: one premise produces different winning directions for an NYC tech meetup and a family dinner](laughloop/public/product-screenshot.png)
 
 It is built for the **Humor Understanding** track of the Build with Gemma: Humor Genome NYC hackathon. The contribution is not merely joke generation; audience context, uncertainty, human choice, and real feedback are part of the writing loop.
 
